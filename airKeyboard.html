@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air Keyboard v12</title>
+  <style>
+
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --color-background-primary: #ffffff;
+    --color-background-secondary: #f5f5f4;
+    --color-text-primary: #1a1a1a;
+    --color-text-secondary: #6b7280;
+    --color-text-tertiary: #9ca3af;
+    --color-border-primary: #d1d5db;
+    --color-border-secondary: #e5e7eb;
+    --color-border-tertiary: #f3f4f6;
+    --border-radius-sm: 6px;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+  }
+
+  </style>
+  <style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#app{padding:1rem 0}
+#topbar{display:flex;align-items:center;gap:8px;margin-bottom:1rem;flex-wrap:wrap}
+button{padding:7px 16px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;font-size:13px;font-family:var(--font-sans);color:var(--color-text-primary);cursor:pointer}
+button:hover{background:var(--color-background-secondary)}
+button.primary{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+button.primary:hover{opacity:0.85}
+button:disabled{opacity:0.4;cursor:default}
+.pill{font-size:12px;padding:4px 10px;border-radius:20px;border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary)}
+.pill.cursor{background:#DBE9FA;color:#1A5FAD;border-color:#378ADD}
+#fake-cursor{transition:left 0.04s linear,top 0.04s linear}
+.pill.active{background:#EAF3DE;color:#27500A;border-color:#97C459}
+.pill.loading{background:#FAEEDA;color:#633806;border-color:#EF9F27}
+#main-layout{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+#video-wrap{position:relative;border-radius:var(--border-radius-lg);overflow:hidden;border:0.5px solid var(--color-border-tertiary);background:#111;aspect-ratio:4/3}
+#video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+#overlay{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#right-panel{display:flex;flex-direction:column;gap:8px}
+#text-output{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem;min-height:60px;font-size:15px;color:var(--color-text-primary);word-break:break-all;line-height:1.7}
+#cursor-blink{display:inline-block;width:2px;height:16px;background:var(--color-text-primary);animation:blink 1s step-end infinite;vertical-align:middle;margin-left:1px}
+@keyframes blink{50%{opacity:0}}
+#text-meta{font-size:11px;color:var(--color-text-secondary);margin-top:3px;display:flex;gap:12px}
+.finger-strip{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.fstrip{border-radius:4px;padding:3px 1px;text-align:center;border:0.5px solid transparent}
+.fstrip-name{font-size:8px;color:var(--color-text-secondary)}
+.fstrip-bar{height:20px;border-radius:3px;background:var(--color-border-tertiary);margin:2px 0;position:relative;overflow:hidden}
+.fstrip-fill{position:absolute;bottom:0;width:100%;border-radius:3px;transition:height 0.05s}
+.fstrip-val{font-size:9px;font-weight:500;color:var(--color-text-primary)}
+.fstrip-tap{font-size:9px;font-weight:500;min-height:11px}
+#kbd-container{background:var(--color-background-secondary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:8px}
+.kbd-row{display:flex;gap:3px;margin-bottom:3px;justify-content:center}
+.key{height:34px;min-width:26px;border-radius:5px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--color-text-primary);flex:1;max-width:40px;user-select:none;transition:background 0.05s,transform 0.05s}
+.key.wide{max-width:60px;flex:1.6;font-size:10px;color:var(--color-text-secondary)}
+.key.space{max-width:999px;flex:8;font-size:10px;color:var(--color-text-secondary)}
+.key.tapped{transform:scale(0.86)!important}
+#sens-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--color-text-secondary)}
+#sens-row input{flex:1}
+#calib-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.75);display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:var(--border-radius-lg);color:#fff;gap:10px;z-index:10;padding:1rem;text-align:center}
+#calib-overlay.hidden{display:none}
+#calib-msg{font-size:13px;line-height:1.7}
+#calib-sub{font-size:11px;opacity:0.7;line-height:1.6}
+#calib-progress{width:80%;height:4px;background:rgba(255,255,255,0.2);border-radius:2px}
+#calib-bar{height:100%;background:#5DCAA5;border-radius:2px;width:0%;transition:width 0.08s}
+#hand-status-panel{display:flex;flex-direction:column;gap:5px}
+#hand-labels{display:flex;gap:8px;align-items:stretch}
+.hand-card{flex:1;border-radius:8px;border:1px solid var(--color-border-tertiary);padding:6px 10px;display:flex;flex-direction:column;gap:3px;transition:border-color 0.2s,background 0.2s}
+.hand-card.ok{border-color:#5DCAA5;background:#E1F5EE}
+.hand-card.warn{border-color:#EF9F27;background:#FAEEDA;animation:pulse-warn 0.8s ease-in-out infinite}
+.hand-card.error{border-color:#D85A30;background:#FAEEDD;animation:pulse-warn 0.5s ease-in-out infinite}
+.hand-card.missing{border-color:var(--color-border-tertiary);background:transparent;opacity:0.5}
+@keyframes pulse-warn{0%,100%{opacity:1}50%{opacity:0.65}}
+.hand-card-title{font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.hand-card-title .icon{font-size:14px}
+.hand-card-conf{font-size:10px;color:var(--color-text-secondary)}
+.hand-card-side{font-size:10px;font-weight:500}
+.conf-bar-wrap{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-top:2px}
+.conf-bar{height:100%;border-radius:2px;transition:width 0.15s,background 0.15s}
+#hand-alert{display:none;align-items:center;gap:7px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:500;border:1px solid;margin-bottom:0}
+#hand-alert.show{display:flex}
+#hand-alert.warn{background:#FAEEDA;color:#633806;border-color:#EF9F27}
+#hand-alert.error{background:#FDECEA;color:#7A1010;border-color:#D85A30}
+#hand-alert .alert-icon{font-size:16px}
+.stability-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-left:3px}
+.stability-dot.stable{background:#5DCAA5}
+.stability-dot.unstable{background:#EF9F27}
+.stability-dot.lost{background:#D85A30}
+
+/* ===== LEARNING PANEL ===== */
+#learn-section{border:1px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);overflow:hidden;margin-top:2px}
+#learn-header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--color-background-secondary);cursor:pointer;user-select:none}
+#learn-header-left{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+#learn-toggle-icon{font-size:12px;transition:transform 0.2s}
+#learn-body{display:none;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#learn-body.collapsed{display:none}
+
+/* Stats row */
+#learn-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lstat{background:var(--color-background-secondary);border-radius:6px;padding:6px 8px;text-align:center}
+.lstat-val{font-size:17px;font-weight:700;color:var(--color-text-primary)}
+.lstat-lbl{font-size:9px;color:var(--color-text-secondary);margin-top:1px}
+.lstat.good .lstat-val{color:#1D9E75}
+.lstat.bad .lstat-val{color:#D85A30}
+.lstat.rate .lstat-val{color:#378ADD}
+
+/* Pending tap feedback */
+#pending-tap{display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--color-border-secondary);background:var(--color-background-secondary)}
+#pending-tap.show{display:flex}
+#pending-key-badge{font-size:18px;font-weight:800;min-width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;border:2px solid;flex-shrink:0}
+#pending-info{flex:1;min-width:0}
+#pending-info-key{font-size:11px;font-weight:600}
+#pending-info-meta{font-size:10px;color:var(--color-text-secondary);margin-top:1px}
+#pending-actions{display:flex;gap:5px;flex-shrink:0}
+.fb-btn{width:32px;height:32px;border-radius:8px;border:none;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.1s,opacity 0.1s}
+.fb-btn:hover{transform:scale(1.12)}
+.fb-btn.ok{background:#E1F5EE;color:#1D9E75}
+.fb-btn.bad{background:#FDECEA;color:#D85A30}
+.fb-btn.skip{background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:13px;border:0.5px solid var(--color-border-tertiary)}
+
+/* Tap log */
+#tap-log-wrap{max-height:130px;overflow-y:auto;border:0.5px solid var(--color-border-tertiary);border-radius:6px}
+#tap-log{width:100%;border-collapse:collapse;font-size:10px}
+#tap-log th{background:var(--color-background-secondary);padding:4px 6px;text-align:left;font-weight:600;color:var(--color-text-secondary);position:sticky;top:0;z-index:1}
+#tap-log td{padding:3px 6px;border-top:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:middle}
+.log-row-ok td:first-child{border-left:2.5px solid #5DCAA5}
+.log-row-bad td:first-child{border-left:2.5px solid #D85A30}
+.log-row-pending td:first-child{border-left:2.5px solid #EF9F27}
+.fb-chip{font-size:9px;padding:1px 5px;border-radius:10px;font-weight:600}
+.fb-chip.ok{background:#E1F5EE;color:#1D9E75}
+.fb-chip.bad{background:#FDECEA;color:#D85A30}
+.fb-chip.skip{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.fb-chip.pending{background:#FAEEDA;color:#633806}
+
+/* Per-key heatmap */
+#key-accuracy-wrap{display:flex;flex-direction:column;gap:4px}
+#key-accuracy-title{font-size:10px;font-weight:600;color:var(--color-text-secondary)}
+.kacc-row{display:flex;gap:2px;flex-wrap:wrap}
+.kacc-key{font-size:9px;padding:2px 4px;border-radius:3px;font-weight:600;border:0.5px solid transparent;min-width:18px;text-align:center;cursor:default}
+
+/* Export row */
+#export-row{display:flex;gap:6px;flex-wrap:wrap}
+#export-row button{font-size:11px;padding:5px 10px}
+#learn-mode-toggle{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--color-text-secondary)}
+#learn-mode-toggle label{display:flex;align-items:center;gap:4px;cursor:pointer}
+
+/* ===== WEBSOCKET PANEL ===== */
+#ws-bar{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--border-radius-lg);border:1px solid var(--color-border-secondary);background:var(--color-background-secondary);margin-bottom:2px;flex-wrap:wrap}
+#ws-dot{width:9px;height:9px;border-radius:50%;background:#ccc;flex-shrink:0;transition:background 0.3s}
+#ws-dot.connected{background:#5DCAA5}
+#ws-dot.connecting{background:#EF9F27;animation:pulse-warn 0.6s infinite}
+#ws-dot.error{background:#D85A30}
+#ws-status{font-size:12px;font-weight:500;color:var(--color-text-secondary);flex:1}
+#ws-inject-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary);cursor:pointer;user-select:none}
+#ws-inject-toggle input{cursor:pointer}
+#ws-url-row{display:flex;align-items:center;gap:6px;width:100%}
+#ws-url-input{flex:1;font-size:11px;padding:4px 8px;border:0.5px solid var(--color-border-secondary);border-radius:5px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans)}
+#ws-url-row button{font-size:11px;padding:4px 10px}
+#ws-log-wrap{max-height:70px;overflow-y:auto;border:0.5px solid var(--color-border-tertiary);border-radius:5px;background:var(--color-background-primary);padding:4px 6px;font-size:10px;font-family:monospace;color:var(--color-text-secondary);display:none}
+.pill.cursor{background:#D6E8FA;color:#1A4F8A;border-color:#378ADD}
+#fake-cursor{transition:left 0.04s linear,top 0.04s linear,transform 0.15s ease,background 0.1s}
+
+.ws-log-line{padding:1px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.ws-log-line:last-child{border:none}
+.ws-log-line.sent{color:#378ADD}
+.ws-log-line.recv{color:#1D9E75}
+.ws-log-line.err{color:#D85A30}
+.ws-log-line.info{color:var(--color-text-secondary)}
+#ws-log-wrap.show{display:block}
+.lstat-sub{font-size:8px;color:var(--color-text-secondary);margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="topbar">
+  <button class="primary" id="btn-start" onclick="startCamera()">Activer la caméra</button>
+  <button id="btn-stop" onclick="stopCamera()" disabled>Arrêter</button>
+  <button id="btn-calib" onclick="startCalib()" disabled>Recalibrer</button>
+  <span class="pill" id="status-pill">En attente</span>
+  <span class="pill" id="cursor-mode-pill" style="display:none">🖱 Curseur</span>
+  <label style="font-size:11px;color:var(--color-text-secondary);display:flex;align-items:center;gap:5px;margin-left:4px">
+    <input type="checkbox" id="sound-cb"> 🔊 Son
+  </label>
+  <label style="font-size:11px;color:var(--color-text-secondary);display:flex;align-items:center;gap:5px">
+    FPS max :
+    <input type="range" min="10" max="60" step="5" value="30" id="fps-slider" style="width:70px"
+      oninput="fpsLimit=+this.value;document.getElementById('fps-limit-val').textContent=this.value">
+    <span id="fps-limit-val">30</span>
+  </label>
+  <span style="font-size:12px;color:var(--color-text-secondary);margin-left:auto" id="fps-out"></span>
+</div>
+
+
+<!-- ===== WEBSOCKET PANEL ===== -->
+<div id="ws-bar">
+  <span id="ws-dot"></span>
+  <span id="ws-status">Non connecté au serveur local</span>
+  <label id="ws-inject-toggle" title="Active/désactive l'injection des frappes dans l'OS">
+    <input type="checkbox" id="ws-inject-cb" checked onchange="wsToggleInject(this.checked)"> Injecter
+  </label>
+  <span id="ws-sent-count" style="font-size:11px;color:var(--color-text-secondary)"></span>
+  <label style="font-size:11px;color:var(--color-text-secondary);display:flex;align-items:center;gap:4px;cursor:pointer">
+    <input type="checkbox" id="ws-filter-keys"> Frappes seul.
+  </label>
+  <button style="font-size:11px;padding:4px 10px" onclick="toggleWsLog()">Journal</button>
+  <div id="ws-url-row">
+    <span style="font-size:11px;color:var(--color-text-secondary);flex-shrink:0">Serveur :</span>
+    <input id="ws-url-input" type="text" value="ws://localhost:9001" spellcheck="false">
+    <button onclick="wsConnect()" id="ws-btn-connect">Connecter</button>
+    <button onclick="wsDisconnect()" id="ws-btn-disconnect" disabled>Déconnecter</button>
+  </div>
+</div>
+<div id="ws-log-wrap"><div id="ws-log"></div></div>
+
+<div id="main-layout">
+  <div id="video-wrap">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="calib-overlay">
+      <div id="calib-msg">Position de repos naturelle</div>
+      <div id="calib-sub">Posez les deux mains à plat,<br>tous les doigts détendus</div>
+      <div id="calib-progress"><div id="calib-bar"></div></div>
+      <div id="calib-phase" style="font-size:10px;opacity:0.6;margin-top:2px"></div>
+    </div>
+  </div>
+
+  <div id="right-panel">
+    <div>
+      <div id="text-output"><span id="text-span"></span><span id="cursor-blink"></span></div>
+      <div id="text-meta">
+        <span id="char-count">0 caractères</span>
+        <span id="hand-detect" style="color:var(--color-text-tertiary)">0 main(s)</span>
+        <span id="metrics-bar" style="margin-left:auto;font-size:11px;color:var(--color-text-secondary);font-variant-numeric:tabular-nums">⌨ 0 MPM · ⚡ —ms · 🎯 —</span>
+        <button id="btn-copy" onclick="copyText()" style="font-size:11px;padding:2px 8px;margin-left:4px">📋 Copier</button>
+        <button id="btn-clear-text" onclick="clearText()" style="font-size:11px;padding:2px 8px;color:#D85A30;border-color:#D85A30">🗑</button>
+      </div>
+    </div>
+
+    <div id="hand-alert">
+      <span class="alert-icon">⚠️</span>
+      <span id="hand-alert-msg">Vérification des mains…</span>
+    </div>
+
+    <div id="hand-status-panel">
+      <div id="hand-labels">
+        <div class="hand-card missing" id="hcard-left">
+          <div class="hand-card-title"><span class="icon">🤚</span><span>Main gauche</span><span class="stability-dot lost" id="dot-left"></span></div>
+          <div class="hand-card-side" id="hside-left">—</div>
+          <div class="hand-card-conf" id="hconf-left">Confiance : —</div>
+          <div class="conf-bar-wrap"><div class="conf-bar" id="hbar-left" style="width:0%;background:#ccc"></div></div>
+        </div>
+        <div class="hand-card missing" id="hcard-right">
+          <div class="hand-card-title"><span class="icon">🤚</span><span>Main droite</span><span class="stability-dot lost" id="dot-right"></span></div>
+          <div class="hand-card-side" id="hside-right">—</div>
+          <div class="hand-card-conf" id="hconf-right">Confiance : —</div>
+          <div class="conf-bar-wrap"><div class="conf-bar" id="hbar-right" style="width:0%;background:#ccc"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="finger-strip" id="finger-strip"></div>
+
+    <div id="sens-row">
+      <span>Sensibilité :</span>
+      <input type="range" min="1" max="10" step="1" value="4" id="sens-slider" oninput="sensitivity=+this.value;document.getElementById('sens-val').textContent=this.value">
+      <span id="sens-val">4</span>
+      <span style="font-size:10px;color:var(--color-text-secondary)">(1=très sensible · 10=résistant)</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--color-text-secondary)">Mode :</span>
+      <button style="font-size:11px;padding:3px 10px" onclick="setMode('expert')">⚡ Expert</button>
+      <button style="font-size:11px;padding:3px 10px" onclick="setMode('normal')">🎯 Normal</button>
+      <button style="font-size:11px;padding:3px 10px" onclick="setMode('debutant')">🐢 Débutant</button>
+      <button style="font-size:11px;padding:3px 10px;margin-left:auto" onclick="toggleDebugStates()" id="btn-debug-states">🔬 Debug</button>
+    </div>
+    <!-- Debug states panel -->
+    <div id="debug-states" style="display:none;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:6px 8px;font-size:10px;font-family:monospace;color:var(--color-text-secondary)">
+      <div style="font-weight:600;margin-bottom:3px;color:var(--color-text-primary)">États machine à états (temps réel)</div>
+      <div id="debug-state-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px"></div>
+    </div>
+
+    <!-- Gesture cheatsheet -->
+    <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--color-text-secondary)">
+      <span style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);padding:3px 8px;border-radius:12px">🤜 Main D. gauche → ↵ Ligne</span>
+      <span style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);padding:3px 8px;border-radius:12px">🤛 Main G. gauche → ⌫ Mot</span>
+      <span style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);padding:3px 8px;border-radius:12px">👍 Pouce seul levé → 🖱 Curseur ON/OFF</span>
+      <span style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);padding:3px 8px;border-radius:12px">🖱 Index = déplacer · Pince pouce+index → clic</span>
+    </div>
+
+    <div id="kbd-container">
+      <div id="kbd"></div>
+      <div style="font-size:10px;color:var(--color-text-secondary);text-align:center;margin-top:5px">Couleur = doigt assigné</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LEARNING PANEL ===== -->
+<div id="learn-section">
+  <div id="learn-header" onclick="toggleLearnPanel()">
+    <div id="learn-header-left">
+      <span>🧠</span>
+      <span>Apprentissage & retour utilisateur</span>
+      <span class="pill" id="learn-pill" style="margin-left:4px">0 frappes</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="learn-mode-toggle">
+        <label><input type="checkbox" id="learn-auto-cb" checked onchange="learnAutoMode=this.checked"> Auto-feedback</label>
+      </div>
+      <span id="learn-toggle-icon">▲</span>
+    </div>
+  </div>
+  <div id="learn-body">
+
+    <!-- Stats -->
+    <div id="learn-stats">
+      <div class="lstat"><div class="lstat-val" id="ls-total">0</div><div class="lstat-lbl">Frappes totales</div></div>
+      <div class="lstat good"><div class="lstat-val" id="ls-ok">0</div><div class="lstat-lbl">✅ Correctes</div></div>
+      <div class="lstat bad"><div class="lstat-val" id="ls-bad">0</div><div class="lstat-lbl">❌ Incorrectes</div></div>
+      <div class="lstat rate"><div class="lstat-val" id="ls-rate">—</div><div class="lstat-lbl">Précision</div></div>
+      <div class="lstat" id="ls-streak"><div class="lstat-val">0</div><div class="lstat-lbl">🔥 Série</div><div class="lstat-sub">Meilleur : 0</div></div>
+    </div>
+
+    <!-- Pending feedback -->
+    <div id="pending-tap">
+      <div id="pending-key-badge">?</div>
+      <div id="pending-info">
+        <div id="pending-info-key">Frappe détectée</div>
+        <div id="pending-info-meta">Doigt — · Main —</div>
+      </div>
+      <div id="pending-actions">
+        <button class="fb-btn ok" title="Correcte (O)" onclick="giveFeedback('ok')">✅</button>
+        <button class="fb-btn bad" title="Incorrecte (X)" onclick="giveFeedback('bad')">❌</button>
+        <button class="fb-btn skip" title="Ignorer (Espace)" onclick="giveFeedback('skip')">—</button>
+      </div>
+    </div>
+
+    <!-- Per-key accuracy heatmap -->
+    <div id="key-accuracy-wrap">
+      <div id="key-accuracy-title">Précision par touche (vert = bonne, rouge = erreur)</div>
+      <div id="kacc-grid"></div>
+    </div>
+
+    <!-- Tap log table -->
+    <div id="tap-log-wrap">
+      <table id="tap-log">
+        <thead><tr>
+          <th>#</th><th>Touche</th><th>Doigt</th><th>Main</th><th>Vélocité</th><th>Conf.</th><th>Feedback</th><th>t (ms)</th>
+        </tr></thead>
+        <tbody id="tap-log-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Export -->
+    <div id="export-row">
+      <button onclick="exportJSON()">⬇ Exporter JSON</button>
+      <button onclick="exportCSV()">⬇ Exporter CSV</button>
+      <button onclick="importJSON()">⬆ Importer JSON</button>
+      <button onclick="clearLearnData()" style="color:#D85A30;border-color:#D85A30">🗑 Effacer</button>
+    </div>
+
+  </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script>
+
+const FC=['#534AB7','#D4537E','#D85A30','#1D9E75','#888780','#888780','#378ADD','#639922','#BA7517','#7F77DD'];
+const FN=['Aur.G','Ann.G','Maj.G','Ind.G','Pou.G','Pou.D','Ind.D','Maj.D','Ann.D','Aur.D'];
+const FTIP=[4,8,12,16,20];
+const FPIP=[3,7,11,15,19];
+const FMCP=[1,5,9,13,17];
+const SMOOTH=4,VWIN=6;
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  CONSTANTES NOMMÉES — SEUILS DE DÉTECTION                    ║
+// ╚══════════════════════════════════════════════════════════════╝
+const TAP = {
+  VEL_BASE:        0.0048,  // vélocité relative minimale pour démarrer une descente
+  AMP_BASE:        0.013,   // amplitude minimale d'une frappe valide
+  CONFLICT_DIST:   0.055,   // distance inter-doigts pour détecter un conflit intra-main
+  DESCENT_MAX:     14,      // frames max en descente avant de considérer un glissement
+  PINKY_FACTOR:    0.48,    // réduction des seuils pour l'auriculaire
+  RING_FACTOR:     0.68,    // réduction des seuils pour l'annulaire
+  SCORE_MIN:       5,       // score composite minimum pour valider une frappe
+  COOLDOWN_PINKY:  155,     // ms cooldown de base pour les auriculaires
+  COOLDOWN_RING:   175,     // ms cooldown de base pour les annulaires
+  COOLDOWN_STD:    210,     // ms cooldown de base pour les autres doigts
+  DEAD_ZONE:       0.004,   // zone morte curseur (déplacement min pour bouger)
+};
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  SON — WEB AUDIO API                                         ║
+// ╚══════════════════════════════════════════════════════════════╝
+function playClick(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.06);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.07);
+  }catch(e){}
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  TEXTE — COPIER ET EFFACER                                   ║
+// ╚══════════════════════════════════════════════════════════════╝
+function copyText(){
+  const btn = document.getElementById('btn-copy');
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✅ Copié !';
+    setTimeout(()=>{ btn.textContent='📋 Copier'; }, 1500);
+  }).catch(()=>{
+    // Fallback sélection
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectAllChildren(document.getElementById('text-span'));
+    sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent='✅ Sélectionné';
+    setTimeout(()=>{ btn.textContent='📋 Copier'; }, 1500);
+  });
+}
+
+let clearTextPending = false;
+let clearTextTimer = null;
+function clearText(){
+  const btn = document.getElementById('btn-clear-text');
+  if(!clearTextPending){
+    clearTextPending = true;
+    btn.textContent = '⚠ Confirm ?';
+    clearTextTimer = setTimeout(()=>{
+      clearTextPending = false;
+      btn.textContent = '🗑';
+    }, 2500);
+  } else {
+    clearTimeout(clearTextTimer);
+    clearTextPending = false;
+    btn.textContent = '🗑';
+    text = '';
+    document.getElementById('text-span').textContent = '';
+    document.getElementById('char-count').textContent = '0 caractères';
+  }
+}
+
+// ── Filtre de Kalman — doit être défini avant makeSt ────────────────────────────
+function makeKalman(q=0.008,r=0.018){return{q,r,x:null,p:1.0};}
+// ── Tap detection state machine ──────────────────────────────────────────────
+// États : 'rest' | 'descending' | 'tapped' | 'rising'
+// Transition déclenchée sur la vélocité Y (positif = vers le bas = doigt qui descend)
+// On détecte la frappe au passage du seuil de vélocité PEAK, pas sur above/below
+
+const ZONE={
+  0:['Q','A','W'],1:['S','Z','X'],2:['D','E','C'],
+  3:['F','R','T','V','B','G'],4:['ESPACE'],5:['ESPACE'],
+  6:['J','H','Y','U','N','B'],7:['K','I','M'],
+  8:['L','O'],9:['P','↵','⌫']
+};
+const KMAP={
+  'A':0,'Z':1,'E':2,'R':3,'T':3,'Y':6,'U':6,'I':7,'O':8,'P':9,
+  'Q':0,'S':1,'D':2,'F':3,'G':3,'H':6,'J':6,'K':7,'L':8,'M':9,
+  'W':0,'X':1,'C':2,'V':3,'B':3,'N':6,'⌫':9,'↵':9,'ESPACE':4
+};
+
+let text='',mpHands=null,mpCamera=null,stream=null;
+let calibrating=false,calibDone=false,calibCount=0;
+const calibTotal=80;
+let sensitivity=4,frameCount=0,lastFpsTime=0;
+// ── Nouvelles variables v12 ──────────────────────────────────────────────────
+let silentCalibCount = 0;      // compteur recalibrations silencieuses
+let currentStreak = 0;         // série correctes consécutives
+let bestStreak = 0;            // meilleure série
+let cameraWatchdog = null;     // setInterval watchdog caméra
+let wsSentCount = 0;           // touches envoyées via WebSocket
+let lastCursorX = 0.5, lastCursorY = 0.5; // position curseur précédente (dead zone)
+let lastPinchClickTime = 0, pinchClickCount = 0; // double-clic par double pincement
+let fpsLimit = 30, lastFrameTime = 0;  // limitation FPS MediaPipe
+let audioCtx = null;           // AudioContext (créé à la 1ère interaction)
+
+// ============ HAND SIDE RESOLUTION — version robuste 2 mains simultanées ============
+//
+// Stratégie : on résout l'assignation pour TOUTES les mains détectées en même temps,
+// ce qui permet de gérer les conflits (deux mains avec le même label MP, croisement, etc.)
+//
+// Règle principale : dans l'image MIROIR affichée,
+//   main gauche utilisateur → poignet à GAUCHE de l'écran → wristX_cam > 0.5
+//   main droite utilisateur → poignet à DROITE de l'écran → wristX_cam < 0.5
+//
+// Side lock : une fois assigné avec confiance > 0.75 sur 3 frames, verrouillé 800ms
+// pour éviter les flips pendant les mouvements rapides.
+
+const WRIST_WIN = 10;
+const wristSmooth = [{x:[], side:'left'}, {x:[], side:'right'}]; // un slot par main détectée
+let lastAssignment = []; // dernière assignation résolue [{slot, side}]
+
+// ── Side lock (anti-flip) ────────────────────────────────────────────────────
+const sideLock = { left: 0, right: 0 }; // timestamp jusqu'auquel le côté est verrouillé
+const sideConfirmFrames = { left: 0, right: 0 }; // frames consécutives avec même assignation
+const SIDE_LOCK_MS = 800;
+const SIDE_CONFIRM_NEEDED = 3;
+let lastResolvedSides = []; // mémorise la dernière résolution valide
+
+function resolveAllHands(handsArr){
+  const n = handsArr.length;
+  if(n === 0){ lastResolvedSides = []; return []; }
+  const now = Date.now();
+
+  // ── Cas 1 main ────────────────────────────────────────────────────────────
+  if(n === 1){
+    const {wristX, mpLabel, mpConf} = handsArr[0];
+    const posByPos = wristX > 0.5 ? 'left' : 'right';
+    const posByMp  = mpLabel === 'Right' ? 'left' : 'right'; // inversion miroir standard
+    const rawSide  = (mpConf > 0.75 && posByMp === posByPos) ? posByMp : posByPos;
+
+    // Vérifier le lock
+    const lockedSide = sideLock[rawSide] > now ? rawSide
+                     : sideLock[rawSide==='left'?'right':'left'] > now ? rawSide
+                     : rawSide;
+
+    // Confirmer sur N frames avant de verrouiller
+    const prev = lastResolvedSides[0];
+    if(prev === rawSide){
+      sideConfirmFrames[rawSide] = Math.min(sideConfirmFrames[rawSide]+1, SIDE_CONFIRM_NEEDED+1);
+      if(sideConfirmFrames[rawSide] >= SIDE_CONFIRM_NEEDED){
+        sideLock[rawSide] = now + SIDE_LOCK_MS;
+      }
+    } else {
+      // Flip détecté — utiliser la valeur verrouillée si disponible
+      const lockedOther = Object.keys(sideLock).find(s => sideLock[s] > now);
+      const result = lockedOther || rawSide;
+      lastResolvedSides = [result];
+      return [result];
+    }
+
+    lastResolvedSides = [rawSide];
+    return [rawSide];
+  }
+
+  // ── Cas 2 mains ───────────────────────────────────────────────────────────
+  if(n === 2){
+    const [h0, h1] = handsArr;
+    const sorted = [{...h0, idx:0}, {...h1, idx:1}]
+      .sort((a,b) => a.wristX - b.wristX);
+
+    const result = ['left','left'];
+    result[sorted[0].idx] = 'right';
+    result[sorted[1].idx] = 'left';
+
+    // Stabiliser : si la résolution précédente était différente et les locks actifs, garder
+    if(lastResolvedSides.length === 2){
+      const sameOrder = result[0] === lastResolvedSides[0] && result[1] === lastResolvedSides[1];
+      if(!sameOrder){
+        const lock0 = sideLock[lastResolvedSides[0]] > now;
+        const lock1 = sideLock[lastResolvedSides[1]] > now;
+        if(lock0 && lock1) return lastResolvedSides;
+      }
+    }
+
+    // Verrouiller les deux côtés
+    result.forEach(s => { sideLock[s] = now + SIDE_LOCK_MS; });
+    lastResolvedSides = result;
+    return result;
+  }
+
+  return handsArr.map(h => h.wristX > 0.5 ? 'left' : 'right');
+}
+
+// ============ HAND VERIFICATION ============
+const CONF_WIN=12;
+const handConfHistory={left:Array(CONF_WIN).fill(0),right:Array(CONF_WIN).fill(0)};
+const handPresenceFrames={left:0,right:0};
+const PRESENCE_THRESH=4;          // réduit : stabilise plus vite
+let lastSeenLeft=0,lastSeenRight=0;
+const LOSS_TIMEOUT=1200;           // augmenté : 1.2s avant de déclarer une main perdue
+let crossWarnLeft=false,crossWarnRight=false;
+// Store current hand state for learning
+let currentHandState={seenLeft:false,seenRight:false,confLeft:0,confRight:0};
+
+function updateHandVerification(seenLeft,seenRight,handDataArr){
+  const now=Date.now();
+  if(seenLeft)lastSeenLeft=now;
+  if(seenRight)lastSeenRight=now;
+  const lostLeft=now-lastSeenLeft>LOSS_TIMEOUT&&lastSeenLeft>0;
+  const lostRight=now-lastSeenRight>LOSS_TIMEOUT&&lastSeenRight>0;
+  // Confiance réelle : utiliser le score MediaPipe brut (corrigé — non 0)
+  let confLeft=0,confRight=0;
+  handDataArr.forEach(({conf,side})=>{
+    // conf = score MediaPipe brut (0.0–1.0) — on prend le max par côté
+    const c = typeof conf === 'number' && conf > 0 ? conf : 0;
+    if(side==='left')  confLeft  = Math.max(confLeft,  c);
+    if(side==='right') confRight = Math.max(confRight, c);
+  });
+  // Si aucune main n'est vue ce frame, on met 0 mais on garde l'historique
+  handConfHistory.left.shift(); handConfHistory.left.push(seenLeft ? confLeft : 0);
+  handConfHistory.right.shift(); handConfHistory.right.push(seenRight ? confRight : 0);
+  // Moyenne glissante sur CONF_WIN frames (inclut les frames sans main = 0)
+  // Pour l'affichage on utilise le max récent (5 frames) pour réagir plus vite
+  const recentLeft  = handConfHistory.left.slice(-5);
+  const recentRight = handConfHistory.right.slice(-5);
+  const avgConfLeft  = seenLeft  ? recentLeft.reduce((a,b)=>a+b,0)/recentLeft.length : 0;
+  const avgConfRight = seenRight ? recentRight.reduce((a,b)=>a+b,0)/recentRight.length : 0;
+
+  if(seenLeft)handPresenceFrames.left=Math.min(handPresenceFrames.left+1,30);
+  else handPresenceFrames.left=Math.max(handPresenceFrames.left-2,0);
+  if(seenRight)handPresenceFrames.right=Math.min(handPresenceFrames.right+1,30);
+  else handPresenceFrames.right=Math.max(handPresenceFrames.right-2,0);
+  const stableLeft=handPresenceFrames.left>=PRESENCE_THRESH;
+  const stableRight=handPresenceFrames.right>=PRESENCE_THRESH;
+  crossWarnLeft=false;crossWarnRight=false;
+  handDataArr.forEach(({side,wristX})=>{
+    if(side==='left'&&wristX>0.72)crossWarnLeft=true;
+    if(side==='right'&&wristX<0.28)crossWarnRight=true;
+  });
+  currentHandState={seenLeft,seenRight,confLeft:avgConfLeft,confRight:avgConfRight};
+  updateHandCard('left',seenLeft,stableLeft,lostLeft,avgConfLeft,crossWarnLeft);
+  updateHandCard('right',seenRight,stableRight,lostRight,avgConfRight,crossWarnRight);
+  updateAlertBanner(seenLeft,seenRight,stableLeft,stableRight,lostLeft,lostRight,crossWarnLeft,crossWarnRight);
+}
+
+function updateHandCard(side,seen,stable,lost,conf,crossWarn){
+  const card=document.getElementById('hcard-'+side);
+  const dot=document.getElementById('dot-'+side);
+  const sideEl=document.getElementById('hside-'+side);
+  const confEl=document.getElementById('hconf-'+side);
+  const bar=document.getElementById('hbar-'+side);
+  let statusClass='missing',dotClass='lost',sideText='Non détectée',barColor='#ccc';
+  const confPct=Math.round(conf*100);
+  if(lost){statusClass='error';dotClass='lost';sideText='⚠ Perdue de vue';barColor='#D85A30';}
+  else if(crossWarn){statusClass='warn';dotClass='unstable';sideText='⚠ Mauvais côté ?';barColor='#EF9F27';}
+  else if(seen&&!stable){statusClass='warn';dotClass='unstable';sideText='Stabilisation…';barColor='#EF9F27';}
+  else if(seen&&stable){statusClass='ok';dotClass='stable';sideText=side==='left'?'Main gauche ✓':'Main droite ✓';barColor='#5DCAA5';}
+  card.className='hand-card '+statusClass;
+  dot.className='stability-dot '+dotClass;
+  sideEl.textContent=sideText;
+  if(seen||lost){confEl.textContent='Confiance : '+confPct+'%';bar.style.width=confPct+'%';bar.style.background=barColor;}
+  else{confEl.textContent='Confiance : —';bar.style.width='0%';bar.style.background='#ccc';}
+}
+
+function updateAlertBanner(seenL,seenR,stableL,stableR,lostL,lostR,crossL,crossR){
+  const alert=document.getElementById('hand-alert');
+  const msg=document.getElementById('hand-alert-msg');
+  let alertClass='',alertMsg='';
+  if(lostL||lostR){alertClass='error';alertMsg=(lostL&&lostR)?'⚠ Les deux mains ont disparu du champ':lostL?'⚠ Main gauche perdue — replacez-la':'⚠ Main droite perdue — replacez-la';}
+  else if(crossL||crossR){alertClass='warn';alertMsg='Main potentiellement inversée — vérifiez votre position';}
+  else if(calibDone&&seenL&&seenR&&(!stableL||!stableR)){alertClass='warn';alertMsg='Stabilisation des mains en cours…';}
+  else if(calibDone&&!seenL&&!seenR){alertClass='warn';alertMsg='Aucune main détectée';}
+  else if(calibDone&&(!seenL||!seenR)){alertClass='warn';alertMsg=!seenL?'Main gauche non détectée':'Main droite non détectée';}
+  if(alertClass){alert.className='hand-alert show '+alertClass;msg.textContent=alertMsg;}
+  else{alert.className='hand-alert';}
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  APPRENTISSAGE & RETOUR UTILISATEUR                          ║
+// ╚══════════════════════════════════════════════════════════════╝
+// ============ LEARNING SYSTEM ============
+let learnLog=[];           // all tap records
+let learnAutoMode=true;    // show feedback prompt after each tap
+let pendingTapId=null;     // id of tap awaiting feedback
+let learnPanelOpen=true;
+let pendingTimeout=null;
+
+// Per-key stats
+const keyStats={}; // key -> {ok,bad}
+
+function recordTap(key,fi,side,velocity,handConf,st){
+  const id=Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  const entry={
+    id,
+    timestamp:new Date().toISOString(),
+    t:Date.now(),
+    key,
+    fingerIndex:fi,
+    fingerName:FN[fi],
+    hand:side,
+    velocity:+velocity.toFixed(4),
+    handConfidence:+handConf.toFixed(3),
+    sensitivity,
+    wpm: Metrics.getWPM(),
+    score: (st && st.lastScore !== undefined) ? st.lastScore : null,
+    feedback:'pending' // 'ok' | 'bad' | 'skip' | 'pending'
+  };
+  learnLog.push(entry);
+  updateLearnStats();
+  addLogRow(entry);
+  if(learnAutoMode){
+    showPendingFeedback(entry);
+  }
+  return entry;
+}
+
+function showPendingFeedback(entry){
+  // Auto-dismiss previous if any
+  if(pendingTapId!==null)autoSkipPending();
+  pendingTapId=entry.id;
+  const badge=document.getElementById('pending-key-badge');
+  badge.textContent=entry.key==='ESPACE'?'␣':entry.key==='↵'?'↵':entry.key==='⌫'?'⌫':entry.key;
+  badge.style.borderColor=FC[entry.fingerIndex];
+  badge.style.color=FC[entry.fingerIndex];
+  document.getElementById('pending-info-key').textContent=
+    'Touche : '+entry.key+(entry.key==='ESPACE'?' (espace)':entry.key==='↵'?' (entrée)':entry.key==='⌫'?' (suppr.)':'');
+  document.getElementById('pending-info-meta').textContent=
+    'Doigt : '+entry.fingerName+' · Main : '+(entry.hand==='left'?'Gauche':'Droite')+' · Conf. '+Math.round(entry.handConfidence*100)+'%';
+  document.getElementById('pending-tap').classList.add('show');
+  // Auto-skip after 4s
+  if(pendingTimeout)clearTimeout(pendingTimeout);
+  pendingTimeout=setTimeout(()=>autoSkipPending(),4000);
+}
+
+function autoSkipPending(){
+  if(pendingTapId===null)return;
+  giveFeedback('skip');
+}
+
+function giveFeedback(fb){
+  if(pendingTapId===null)return;
+  if(pendingTimeout){clearTimeout(pendingTimeout);pendingTimeout=null;}
+  const entry=learnLog.find(e=>e.id===pendingTapId);
+  if(entry){
+    entry.feedback=fb;
+    updateLogRow(entry);
+    // §3.1 — Mise à jour streak
+    if(fb==='ok'){ currentStreak++; bestStreak=Math.max(bestStreak,currentStreak); }
+    else if(fb==='bad'){ currentStreak=0; }
+    // Update per-key stats
+    if(!keyStats[entry.key])keyStats[entry.key]={ok:0,bad:0,skip:0};
+    keyStats[entry.key][fb]=(keyStats[entry.key][fb]||0)+1;
+    updateLearnStats();
+    updateKeyHeatmap();
+    // §6.2 — Sauvegarde localStorage
+    try{
+      localStorage.setItem('ak_learnLog',JSON.stringify(learnLog.slice(-500)));
+      localStorage.setItem('ak_keyStats',JSON.stringify(keyStats));
+      localStorage.setItem('ak_bestStreak',String(bestStreak));
+    }catch(e){}
+  }
+  pendingTapId=null;
+  document.getElementById('pending-tap').classList.remove('show');
+}
+
+function updateLearnStats(){
+  const total=learnLog.length;
+  const okC=learnLog.filter(e=>e.feedback==='ok').length;
+  const badC=learnLog.filter(e=>e.feedback==='bad').length;
+  const rated=okC+badC;
+  const rate=rated>0?Math.round(okC/rated*100):null;
+  document.getElementById('ls-total').textContent=total;
+  document.getElementById('ls-ok').textContent=okC;
+  document.getElementById('ls-bad').textContent=badC;
+  document.getElementById('ls-rate').textContent=rate!==null?rate+'%':'—';
+  document.getElementById('learn-pill').textContent=total+' frappe'+(total>1?'s':'');
+  // §3.1 — Affichage streak
+  const streakEl=document.getElementById('ls-streak');
+  if(streakEl){
+    streakEl.querySelector('.lstat-val').textContent=currentStreak;
+    let sub=streakEl.querySelector('.lstat-sub');
+    if(!sub){sub=document.createElement('div');sub.className='lstat-sub';sub.style.cssText='font-size:8px;color:var(--color-text-secondary)';streakEl.appendChild(sub);}
+    sub.textContent='Meilleur : '+bestStreak;
+    if(currentStreak>=10)streakEl.classList.add('good');else streakEl.classList.remove('good');
+  }
+}
+
+function addLogRow(entry){
+  const tbody=document.getElementById('tap-log-body');
+  const tr=document.createElement('tr');
+  tr.id='lr-'+entry.id;
+  tr.className='log-row-pending';
+  tr.innerHTML=`
+    <td>${learnLog.length}</td>
+    <td><b>${entry.key==='ESPACE'?'␣':entry.key}</b></td>
+    <td style="color:${FC[entry.fingerIndex]}">${entry.fingerName}</td>
+    <td>${entry.hand==='left'?'G':'D'}</td>
+    <td>${(entry.velocity*1000).toFixed(1)}</td>
+    <td>${Math.round(entry.handConfidence*100)}%</td>
+    <td><span class="fb-chip pending" id="fbc-${entry.id}">?</span></td>
+    <td>${new Date(entry.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
+  `;
+  tbody.insertBefore(tr,tbody.firstChild);
+  // Limit visible rows
+  while(tbody.children.length>200)tbody.removeChild(tbody.lastChild);
+}
+
+function updateLogRow(entry){
+  const tr=document.getElementById('lr-'+entry.id);
+  if(!tr)return;
+  tr.className='log-row-'+entry.feedback;
+  const chip=document.getElementById('fbc-'+entry.id);
+  if(chip){
+    chip.className='fb-chip '+entry.feedback;
+    chip.textContent=entry.feedback==='ok'?'✅':entry.feedback==='bad'?'❌':'—';
+  }
+}
+
+function updateKeyHeatmap(){
+  const grid=document.getElementById('kacc-grid');
+  grid.innerHTML='';
+  const rows=[
+    ['A','Z','E','R','T','Y','U','I','O','P'],
+    ['Q','S','D','F','G','H','J','K','L','M'],
+    ['W','X','C','V','B','N','⌫','↵'],['ESPACE']
+  ];
+  rows.forEach(row=>{
+    const div=document.createElement('div');
+    div.className='kacc-row';
+    row.forEach(k=>{
+      const el=document.createElement('div');
+      el.className='kacc-key';
+      el.textContent=k==='ESPACE'?'SPC':k==='⌫'?'⌫':k==='↵'?'↵':k;
+      const st=keyStats[k];
+      if(st&&(st.ok+st.bad)>0){
+        const acc=st.ok/(st.ok+st.bad);
+        // interpolate red -> yellow -> green
+        const r=acc<0.5?220:Math.round(220-(acc-0.5)*2*100);
+        const g=acc>0.5?158:Math.round(acc*2*158);
+        el.style.background=`rgba(${r},${g},50,0.18)`;
+        el.style.borderColor=`rgba(${r},${g},50,0.6)`;
+        el.style.color=`rgb(${Math.round(r*0.6)},${Math.round(g*0.6)},30)`;
+        el.title=k+' : '+(st.ok+st.bad)+' frappe(s), '+Math.round(acc*100)+'% correct';
+      } else {
+        el.style.background='var(--color-background-secondary)';
+        el.style.borderColor='var(--color-border-tertiary)';
+        el.style.color='var(--color-text-secondary)';
+        el.title=k+' : aucune donnée';
+      }
+      div.appendChild(el);
+    });
+    grid.appendChild(div);
+  });
+}
+
+function clearLearnData(){
+  if(!confirm('Effacer toutes les données d\'apprentissage ?'))return;
+  learnLog=[];
+  Object.keys(keyStats).forEach(k=>delete keyStats[k]);
+  currentStreak=0;bestStreak=0;
+  document.getElementById('tap-log-body').innerHTML='';
+  pendingTapId=null;
+  document.getElementById('pending-tap').classList.remove('show');
+  updateLearnStats();
+  updateKeyHeatmap();
+  // §6.2 — Effacer localStorage
+  localStorage.removeItem('ak_learnLog');
+  localStorage.removeItem('ak_keyStats');
+  localStorage.removeItem('ak_bestStreak');
+}
+
+function exportJSON(){
+  const data={
+    exportDate:new Date().toISOString(),
+    totalTaps:learnLog.length,
+    keyStats,
+    accuracy:computeAccuracy(),
+    taps:learnLog
+  };
+  downloadFile('air_keyboard_learning_'+Date.now()+'.json',
+    JSON.stringify(data,null,2),'application/json');
+}
+
+function exportCSV(){
+  const header='id,timestamp,key,fingerIndex,fingerName,hand,velocity,handConfidence,sensitivity,wpm,score,feedback';
+  const rows=learnLog.map(e=>[
+    e.id,e.timestamp,e.key,e.fingerIndex,
+    '"'+e.fingerName+'"',e.hand,e.velocity,
+    e.handConfidence,e.sensitivity,
+    e.wpm!==undefined?e.wpm:'',
+    e.score!==undefined&&e.score!==null?e.score:'',
+    e.feedback
+  ].join(','));
+  downloadFile('air_keyboard_learning_'+Date.now()+'.csv',
+    [header,...rows].join('\n'),'text/csv');
+}
+
+function importJSON(){
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = '.json';
+  input.onchange = ()=>{
+    const file = input.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.readAsText(file);
+    reader.onload = (e)=>{
+      try{
+        const data = JSON.parse(e.target.result);
+        if(!data.taps || !data.keyStats){
+          showGestureToast('❌ Format JSON invalide','#D85A30'); return;
+        }
+        // Fusion taps (éviter doublons par id)
+        const existingIds = new Set(learnLog.map(x=>x.id));
+        let added = 0;
+        data.taps.forEach(t=>{ if(!existingIds.has(t.id)){ learnLog.push(t); added++; } });
+        // Fusion keyStats (additionner les compteurs)
+        Object.entries(data.keyStats).forEach(([k,v])=>{
+          if(!keyStats[k]) keyStats[k]={ok:0,bad:0,skip:0};
+          keyStats[k].ok   = (keyStats[k].ok||0)   + (v.ok||0);
+          keyStats[k].bad  = (keyStats[k].bad||0)  + (v.bad||0);
+          keyStats[k].skip = (keyStats[k].skip||0) + (v.skip||0);
+        });
+        updateLearnStats(); updateKeyHeatmap();
+        // Re-render log rows for imported entries
+        const tbody = document.getElementById('tap-log-body');
+        tbody.innerHTML = '';
+        learnLog.slice().reverse().slice(0,200).forEach(entry=>addLogRow(entry));
+        showGestureToast('✅ Import réussi — '+added+' frappe(s) ajoutée(s)','#1D9E75');
+        // Persist
+        try{
+          localStorage.setItem('ak_learnLog', JSON.stringify(learnLog.slice(-500)));
+          localStorage.setItem('ak_keyStats', JSON.stringify(keyStats));
+        }catch(err){}
+      }catch(err){ showGestureToast('❌ Erreur lecture JSON','#D85A30'); }
+    };
+  };
+  input.click();
+}
+
+function downloadFile(name,content,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+
+function computeAccuracy(){
+  const ok=learnLog.filter(e=>e.feedback==='ok').length;
+  const bad=learnLog.filter(e=>e.feedback==='bad').length;
+  const rated=ok+bad;
+  return rated>0?Math.round(ok/rated*100):null;
+}
+
+function toggleLearnPanel(){
+  learnPanelOpen=!learnPanelOpen;
+  document.getElementById('learn-body').classList.toggle('collapsed',!learnPanelOpen);
+  document.getElementById('learn-toggle-icon').style.transform=learnPanelOpen?'':'rotate(180deg)';
+}
+
+// Keyboard shortcut for quick feedback: O = ok, X = bad, space = skip
+document.addEventListener('keydown',e=>{
+  if(pendingTapId===null)return;
+  if(e.key==='o'||e.key==='O'){e.preventDefault();giveFeedback('ok');}
+  else if(e.key==='x'||e.key==='X'){e.preventDefault();giveFeedback('bad');}
+  else if(e.key===' '){e.preventDefault();giveFeedback('skip');}
+});
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  DÉTECTION DE FRAPPES — MACHINE À ÉTATS                      ║
+// ╚══════════════════════════════════════════════════════════════╝
+// ============ CORE KEYBOARD LOGIC ============
+function makeSt(i){return{
+  buf:Array(SMOOTH).fill(null),vBuf:Array(VWIN).fill(0),
+  smoothY:null,lastSmooth:null,baseline:null,restSamples:[],
+  tapCooldown:false,lastTapTime:0,
+  isPinky:i===0||i===9,isRing:i===1||i===8,
+  thumbDistBuf:Array(5).fill(0),thumbPeak:false,thumbPrev:0,
+  lastVelocity:0,
+  wristXBuf:Array(6).fill(0), // buffer historique X du poignet (S8 anti-faux-positifs index)
+  lastSignals:null,            // {s1…s7} pour le debug panel
+  // ── État machine à états ──────────────────────────────────────────────────
+  tapState:'rest',       // 'rest' | 'descending' | 'tapped' | 'rising'
+  peakVelocity:0,        // vélocité maximale observée pendant la descente
+  descendFrames:0,       // frames passées en descente (filtre les faux positifs)
+  yAtStart:null,         // Y au début de la descente (pour calcul amplitude)
+  minYReached:null,      // Y le plus bas atteint (= frappe max)
+  kf: makeKalman(),      // filtre de Kalman individuel par doigt
+  // ── Gestes ───────────────────────────────────────────────────────────────
+  trailX:Array(8).fill(null), trailY:Array(8).fill(null),
+  tapFlashT:0
+};}
+const FS=Array.from({length:10},(_,i)=>makeSt(i));
+
+function gfi(side,li){return side==='left'?4-li:5+li;}
+
+// ============================================================
+// FILTRE DE KALMAN 1D — remplace le moving average
+// Avantage : lag minimal même avec grande fenêtre
+// ============================================================
+function kalmanUpdate(kf, z, velocity){
+  // Lissage adaptatif : si le doigt bouge vite, on fait confiance à la mesure
+  const speed = Math.abs(velocity||0);
+  kf.r = speed > 0.04 ? 0.004 : speed > 0.018 ? 0.010 : 0.022;
+  if(kf.x === null){ kf.x = z; return z; }
+  kf.p += kf.q;
+  const K = kf.p / (kf.p + kf.r);
+  kf.x += K * (z - kf.x);
+  kf.p *= (1 - K);
+  return kf.x;
+}
+
+// Compat : smoothVal conservé pour la calibration (moving average)
+function smoothVal(st,y){
+  st.buf.shift();st.buf.push(y);
+  const v=st.buf.filter(x=>x!==null);
+  return v.length?v.reduce((a,b)=>a+b)/v.length:y;
+}
+function vel(st,y){
+  st.vBuf.shift();st.vBuf.push(y);
+  return st.vBuf[st.vBuf.length-1]-st.vBuf[0];
+}
+function dist2(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+
+// ============================================================
+// RECALIBRATION SILENCIEUSE DE BASELINE
+// Recalibre progressivement quand tous les doigts sont au repos
+// depuis > REST_FRAMES frames consécutives
+// ============================================================
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  CALIBRATION — BASELINE ET RECALIBRATION SILENCIEUSE         ║
+// ╚══════════════════════════════════════════════════════════════╝
+const REST_FRAMES_NEEDED = 45; // ~1.5s à 30fps
+let allRestFrames = 0;
+
+function maybeSilentRecalib(){
+  if(!calibDone) return;
+  // Tous les doigts en état 'rest' ?
+  const allRest = FS.every(s => s.tapState === 'rest' && !s.tapCooldown);
+  if(!allRest){ allRestFrames = 0; return; }
+  allRestFrames++;
+  if(allRestFrames < REST_FRAMES_NEEDED) return;
+  allRestFrames = 0;
+  // Taux de correction adaptatif : diminue à chaque correction successive sans frappe entre-temps
+  const corrRate = Math.max(0.02, 0.05 - silentCalibCount * 0.005);
+  silentCalibCount++;
+  // Glisser la baseline vers la position actuelle lissée (drift correction)
+  FS.forEach(s => {
+    if(s.baseline === null || s.kf === undefined) return;
+    const cur = s.kf.x;
+    if(cur === null) return;
+    s.baseline = s.baseline * (1 - corrRate) + cur * corrRate;
+  });
+}
+
+// ============================================================
+// DÉTECTION DE CONFLITS INTER-DOIGTS
+// Si deux doigts descendent simultanément et sont proches → garder le plus rapide
+// ============================================================
+function resolveConflicts(landmarksByFi){
+  // landmarksByFi = Map<fi, lm> pour les doigts en 'descending'
+  const descending = FS.map((s,fi)=>({fi,s})).filter(({s})=>s.tapState==='descending');
+  if(descending.length < 2) return; // pas de conflit possible
+  for(let i=0;i<descending.length;i++){
+    for(let j=i+1;j<descending.length;j++){
+      const {fi:fiA, s:sA} = descending[i];
+      const {fi:fiB, s:sB} = descending[j];
+      const lmA = landmarksByFi.get(fiA), lmB = landmarksByFi.get(fiB);
+      if(!lmA||!lmB) continue;
+      const liA = fiA < 5 ? fiA : fiA-5;
+      const liB = fiB < 5 ? fiB : fiB-5;
+      const tipA = lmA[FTIP[liA]], tipB = lmB[FTIP[liB]];
+      const d = dist2(tipA, tipB);
+      if(d < TAP.CONFLICT_DIST){ // trop proches → probable collision intra-main seulement
+        // Ne pas inhiber si les deux doigts appartiennent à des mains différentes
+        const crossHand = (fiA < 5 && fiB >= 5) || (fiA >= 5 && fiB < 5);
+        if(crossHand) continue;
+        // Inhiber le plus lent (conflit intra-main uniquement)
+        if(sA.peakVelocity >= sB.peakVelocity){ sB.tapState='rest'; sB.descendFrames=0; }
+        else { sA.tapState='rest'; sA.descendFrames=0; }
+      }
+    }
+  }
+}
+
+// ============================================================
+// MÉTRIQUES TEMPS RÉEL : WPM, latence, précision
+// ============================================================
+const Metrics = {
+  tapTimestamps: [],
+  latencyLog: [],
+  lastTapEl: null,
+
+  recordTap(ts){
+    this.tapTimestamps.push(ts);
+    if(this.tapTimestamps.length > 200) this.tapTimestamps.shift();
+    this._updateDisplay();
+  },
+  recordLatency(ms){
+    this.latencyLog.push(ms);
+    if(this.latencyLog.length > 60) this.latencyLog.shift();
+  },
+  getWPM(){
+    const T = this.tapTimestamps;
+    if(T.length < 6) return 0;
+    const recent = T.slice(-20);
+    const dtMin = (recent.at(-1) - recent[0]) / 60000;
+    return dtMin > 0.01 ? Math.round((recent.length/5)/dtMin) : 0;
+  },
+  getAvgLatency(){
+    if(!this.latencyLog.length) return 0;
+    return Math.round(this.latencyLog.reduce((a,b)=>a+b,0)/this.latencyLog.length);
+  },
+  _updateDisplay(){
+    const el = document.getElementById('metrics-bar');
+    if(!el) return;
+    const wpm = this.getWPM();
+    const lat = this.getAvgLatency();
+    const ok  = learnLog.filter(e=>e.feedback==='ok').length;
+    const bad = learnLog.filter(e=>e.feedback==='bad').length;
+    const acc = (ok+bad)>0 ? Math.round(ok/(ok+bad)*100)+'%' : '—';
+    el.textContent = `⌨ ${wpm} MPM  ·  ⚡ ${lat}ms  ·  🎯 ${acc}`;
+  }
+};
+
+function buildKbd(){
+  const kbd=document.getElementById('kbd');
+  kbd.innerHTML='';
+  // ── Clavier AZERTY Mac fidèle ──────────────────────────────────────────────
+  // Proportions Mac : touches standard = 1u, modificateurs bien dimensionnés
+  // On utilise flex avec flex-basis en rem pour reproduire les vraies proportions
+  const MAC_KEY_H = '30px'; // hauteur standard d'une touche Mac
+
+  // Styles de base
+  const baseStyle = `height:${MAC_KEY_H};border-radius:5px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--color-text-primary);user-select:none;transition:background 0.05s,transform 0.05s;flex-shrink:0;`;
+  const modStyle  = baseStyle + `color:var(--color-text-secondary);font-size:9px;`;
+
+  // Rows definition : [key, widthUnits, label?, isWide?]
+  // 1u ≈ 28px en base
+  const U = 28; // 1 unit en px
+  const gap = 3; // gap entre touches
+
+  function makeKey(k, w, label){
+    const el = document.createElement('div');
+    el.id = 'key-' + k;
+    const isStd = !['⌫','↵','⇧L','⇧R','⌃','⌥L','⌥R','⌘L','⌘R','ESPACE','⇪','fn','⌦'].includes(k);
+    const baseColor = `var(--color-background-primary)`;
+    const px = Math.round(w * U) + 'px';
+    el.style.cssText = (isStd ? baseStyle : modStyle) +
+      `width:${px};min-width:${px};max-width:${px};`;
+    el.classList.add('key');
+    el.style.fontSize = w < 1.2 ? '10px' : '11px';
+    const fi = KMAP[k];
+    if(fi !== undefined && fi !== 4 && fi !== 5)
+      el.style.borderBottom = `2.5px solid ${FC[fi]}`;
+    el.textContent = label !== undefined ? label : k;
+    return el;
+  }
+
+  const rows = [
+    // Rangée 1 — chiffres / fonctions (simplifiée ici, rangée standard Mac)
+    // On fait la rangée alphanumérique en 4 rangées comme sur un vrai Mac AZERTY
+    // Rangée AZERT…
+    { keys: [
+      {k:'A',w:1},{k:'Z',w:1},{k:'E',w:1},{k:'R',w:1},{k:'T',w:1},
+      {k:'Y',w:1},{k:'U',w:1},{k:'I',w:1},{k:'O',w:1},{k:'P',w:1},
+      {k:'⌫',w:1.75,label:'⌫ delete'}
+    ]},
+    // Rangée QSDF…
+    { keys: [
+      {k:'⇪',w:1.75,label:'⇪ caps'},{k:'Q',w:1},{k:'S',w:1},{k:'D',w:1},{k:'F',w:1},{k:'G',w:1},
+      {k:'H',w:1},{k:'J',w:1},{k:'K',w:1},{k:'L',w:1},{k:'M',w:1},
+      {k:'↵',w:1.5,label:'↵ return'}
+    ]},
+    // Rangée WXCV…
+    { keys: [
+      {k:'⇧L',w:2.4,label:'⇧ shift'},{k:'W',w:1},{k:'X',w:1},{k:'C',w:1},{k:'V',w:1},
+      {k:'B',w:1},{k:'N',w:1},
+      {k:'⇧R',w:2.8,label:'shift ⇧'}
+    ]},
+    // Rangée espace
+    { keys: [
+      {k:'fn',w:1.2,label:'fn'},{k:'⌃',w:1.2,label:'⌃'},{k:'⌥L',w:1.2,label:'⌥'},
+      {k:'⌘L',w:1.5,label:'⌘'},{k:'ESPACE',w:5.5,label:''},
+      {k:'⌘R',w:1.5,label:'⌘'},{k:'⌥R',w:1.2,label:'⌥'}
+    ]},
+  ];
+
+  rows.forEach(row => {
+    const div = document.createElement('div');
+    div.className = 'kbd-row';
+    div.style.cssText = 'display:flex;gap:'+gap+'px;margin-bottom:'+gap+'px;justify-content:flex-start;';
+    row.keys.forEach(({k,w,label}) => {
+      div.appendChild(makeKey(k, w, label));
+    });
+    kbd.appendChild(div);
+  });
+
+  // ── Finger strip ───────────────────────────────────────────────────────────
+  const strip=document.getElementById('finger-strip');strip.innerHTML='';
+  FN.forEach((n,i)=>{
+    const d=document.createElement('div');d.className='fstrip';
+    d.style.cssText=`background:${FC[i]}18;border:0.5px solid ${FC[i]}55`;
+    d.innerHTML=`<div class="fstrip-name">${n}</div>`+
+      `<div class="fstrip-bar"><div class="fstrip-fill" id="ff${i}" style="background:${FC[i]};height:0%"></div></div>`+
+      `<div class="fstrip-val" id="fv${i}">—</div>`+
+      `<div class="fstrip-tap" id="ft${i}" style="color:${FC[i]}"></div>`;
+    strip.appendChild(d);
+  });
+  updateKeyHeatmap();
+}
+
+// Touches Mac qui ne produisent pas de caractère (affichage seulement)
+const MAC_DISPLAY_ONLY = new Set(['⇪','fn','⌃','⌥L','⌥R','⌘L','⌘R','⇧L','⇧R','⌦']);
+
+
+function flashFinger(fi){
+  const el=document.getElementById('ft'+fi);
+  if(el){el.textContent='TAP';setTimeout(()=>{el.textContent='';},220);}
+}
+
+function pressKey(k,fi,velocity,st){
+  if(k==='⌫')text=text.slice(0,-1);
+  else if(k==='↵')text+='\n';
+  else if(k==='ESPACE')text+=' ';
+  else text+=k;
+  document.getElementById('text-span').textContent=text;
+  document.getElementById('char-count').textContent=text.replace(/\n/g,'').length+' caractères';
+  const el=document.getElementById('key-'+k);
+  if(el){
+    const ob=el.style.background,oc=el.style.color;
+    el.style.boxShadow='';
+    el.style.background=FC[fi];el.style.color='#fff';el.classList.add('tapped');
+    el._tapped=true;
+    setTimeout(()=>{el.style.background=ob;el.style.color=oc;el.classList.remove('tapped');el._tapped=false;},190);
+  }
+  flashFinger(fi);
+  FS[fi].tapFlashT = Date.now(); // for pulse animation
+  Metrics.recordTap(Date.now());
+  silentCalibCount = 0; // §2.2 — reset compteur recalibration silencieuse à chaque frappe
+  // §4.3 — Son optionnel
+  const sCb = document.getElementById('sound-cb');
+  if(sCb && sCb.checked) playClick();
+  // Record for learning
+  const side=fi<5?'left':'right';
+  const handConf=side==='left'?currentHandState.confLeft:currentHandState.confRight;
+  recordTap(k,fi,side,velocity||0,handConf,st);
+  // Send to OS via WebSocket server
+  wsSendKey(k, FN[fi], side, velocity||0, handConf);
+}
+
+// ============ PRECISE 2D KEY MAPPING ============
+// Full keyboard layout with normalized [xMin, xMax, yMin, yMax] regions
+// X: 0=left edge, 1=right edge of camera frame (mirrored)
+// Y: 0=top, 1=bottom
+// Layout AZERTY mirrored — columns in camera space
+const KEY_REGIONS = (()=>{
+  // Row Y ranges (normalized, approximate)
+  // BUG FIX: R1 étendu vers le haut (y=0.00) pour capturer les doigts hauts
+  // et l'overlap R1/R2 réduit pour éviter que la 1ère ligne glisse en 2ème
+  const R1=[0.00,0.38]; // top row: A Z E R T Y U I O P — étendu haut, réduit bas
+  const R2=[0.34,0.62]; // mid row: Q S D F G H J K L M
+  const R3=[0.58,0.88]; // bot row: W X C V B N ⌫ ↵
+  const R4=[0.83,1.00]; // space bar
+  // Column X ranges (10 columns, normalized camera-mirrored)
+  // In mirrored view: col0=leftmost on screen=rightmost in camera (P side)
+  // We define cols left-to-right as seen on screen (after mirror)
+  const cols=[
+    [0.00,0.10],[0.10,0.20],[0.20,0.30],[0.30,0.40],[0.40,0.52],
+    [0.48,0.60],[0.58,0.68],[0.68,0.78],[0.78,0.88],[0.88,1.00]
+  ];
+  const layout=[
+    // Row 1 (AZERTYUIOP) - screen left to right
+    {k:'A',x:cols[0],y:R1},{k:'Z',x:cols[1],y:R1},{k:'E',x:cols[2],y:R1},
+    {k:'R',x:cols[3],y:R1},{k:'T',x:cols[4],y:R1},{k:'Y',x:cols[5],y:R1},
+    {k:'U',x:cols[6],y:R1},{k:'I',x:cols[7],y:R1},{k:'O',x:cols[8],y:R1},
+    {k:'P',x:cols[9],y:R1},
+    // Row 2 (QSDFGHJKLM)
+    {k:'Q',x:cols[0],y:R2},{k:'S',x:cols[1],y:R2},{k:'D',x:cols[2],y:R2},
+    {k:'F',x:cols[3],y:R2},{k:'G',x:cols[4],y:R2},{k:'H',x:cols[5],y:R2},
+    {k:'J',x:cols[6],y:R2},{k:'K',x:cols[7],y:R2},{k:'L',x:cols[8],y:R2},
+    {k:'M',x:cols[9],y:R2},
+    // Row 3 (WXCVBN⌫↵)
+    {k:'W',x:cols[0],y:R3},{k:'X',x:cols[1],y:R3},{k:'C',x:cols[2],y:R3},
+    {k:'V',x:cols[3],y:R3},{k:'B',x:cols[4],y:R3},{k:'N',x:cols[5],y:R3},
+    {k:'⌫',x:[0.72,0.88],y:R3},{k:'↵',x:[0.88,1.00],y:R3},
+    // Space bar
+    {k:'ESPACE',x:[0.15,0.85],y:R4},
+  ];
+  return layout;
+})();
+
+// Per-finger zone constraints: which keys a finger CAN produce
+// (prevents cross-assignment — finger 0=Aur.G can only type left-side keys)
+const FINGER_ALLOWED = {
+  0: ['A','Q','W'],          // Auriculaire G
+  1: ['Z','S','X'],          // Annulaire G
+  2: ['E','D','C'],          // Majeur G
+  3: ['R','T','F','G','V','B'], // Index G
+  4: ['ESPACE'],             // Pouce G
+  5: ['ESPACE'],             // Pouce D
+  6: ['Y','U','H','J','N','B'], // Index D
+  7: ['I','K','M'],          // Majeur D
+  8: ['O','L'],              // Annulaire D
+  9: ['P','↵','⌫'],          // Auriculaire D
+};
+
+// Returns the best matching key for a finger given tip XY position
+// Uses 2D proximity scoring, constrained by finger allowed zones
+function getKey(fi, lm){
+  const li = fi < 5 ? fi : fi - 5;
+  const tip = lm[FTIP[li]];
+  // In the mirrored canvas, tip.x is already in camera space (0=left cam = right screen)
+  // We need screen-space X: for mirrored display, screenX = 1 - tip.x
+  const sx = 1 - tip.x; // screen-left to screen-right
+  const sy = tip.y;
+  const allowed = FINGER_ALLOWED[fi] || [];
+
+  let bestKey = null;
+  let bestScore = Infinity;
+
+  for(const reg of KEY_REGIONS){
+    if(!allowed.includes(reg.k)) continue;
+    // Signed distance from region: 0 if inside, positive outside
+    const dx = sx < reg.x[0] ? reg.x[0]-sx : sx > reg.x[1] ? sx-reg.x[1] : 0;
+    const dy = sy < reg.y[0] ? reg.y[0]-sy : sy > reg.y[1] ? sy-reg.y[1] : 0;
+    const dist = Math.hypot(dx*2, dy); // weight X more
+    if(dist < bestScore){ bestScore=dist; bestKey=reg.k; }
+  }
+  return bestKey;
+}
+
+// Returns key for hover display (no zone constraint, pure proximity for any finger)
+function getHoverKey(fi, lm){
+  const li = fi < 5 ? fi : fi - 5;
+  const tip = lm[FTIP[li]];
+  const sx = 1 - tip.x;
+  const sy = tip.y;
+  const allowed = FINGER_ALLOWED[fi] || [];
+  let bestKey = null, bestScore = Infinity;
+  for(const reg of KEY_REGIONS){
+    if(!allowed.includes(reg.k)) continue;
+    const cx = (reg.x[0]+reg.x[1])/2, cy = (reg.y[0]+reg.y[1])/2;
+    const d = Math.hypot((sx-cx)*1.5, sy-cy);
+    if(d < bestScore){ bestScore=d; bestKey=reg.k; }
+  }
+  return bestKey;
+}
+
+// ── POUCE : tap latéral vers la paume (Y descend vers la paume) ──────────────
+// Améliorations v12 :
+//   - S_ISOLATION : les 4 autres doigts ne descendent pas en même temps (évite les faux positifs
+//     liés à un mouvement global de la main)
+//   - S_WRIST : le poignet ne monte pas pendant la frappe (anti-confusion avec geste curseur)
+//   - Seuils assouplis pour améliorer la détection (frappes manquées)
+//   - Cooldown réduit à 350ms (réactivité améliorée)
+const THUMB_VEL_THRESH  = 0.009; // abaissé : détecte mieux les frappes légères (était 0.012)
+const THUMB_AMP_THRESH  = 0.022; // abaissé : frappes plus petites acceptées (était 0.030)
+const THUMB_MAX_FRAMES  = 12;    // légèrement élargi pour les frappes lentes (était 10)
+const THUMB_COOLDOWN_MS = 350;   // réduit : réactivité améliorée (était 420)
+
+function processThumb(fi, lm){
+  const st = FS[fi];
+  const tip = lm[4];   // bout du pouce
+  const mcp = lm[2];   // MCP du pouce (base)
+
+  // ── Filtre de Kalman sur Y du bout du pouce ──────────────────────────────
+  if(!st.thumbKf) st.thumbKf = makeKalman(0.003, 0.012);
+  const rawY  = tip.y;
+  const prevY = st.thumbKf.x !== null ? st.thumbKf.x : rawY;
+  const smY   = kalmanUpdate(st.thumbKf, rawY, rawY - prevY);
+  const velY  = smY - prevY; // positif = descend (vers paume)
+
+  // Buffer vélocité pour lissage
+  if(!st.thumbVBuf) st.thumbVBuf = Array(4).fill(0);
+  st.thumbVBuf.shift(); st.thumbVBuf.push(velY);
+  const avgVel = st.thumbVBuf.reduce((a,b)=>a+b,0)/st.thumbVBuf.length;
+
+  // ── S_ISOLATION : les 4 doigts voisins ne descendent pas en même temps ───
+  // Si le mouvement est global (toute la main), les autres doigts ont aussi une vélocité +
+  const sideStart = fi < 5 ? 0 : 5;
+  let neighborDownCount = 0;
+  for(let j = sideStart+1; j <= sideStart+4; j++){
+    if(FS[j] && FS[j].lastVelocity > THUMB_VEL_THRESH * 0.8) neighborDownCount++;
+  }
+  const isolOk = neighborDownCount <= 1; // tolérer au plus 1 doigt voisin qui bouge
+
+  // ── S_WRIST : le poignet ne monte pas (pas un geste de "pouce levé" pour le curseur) ──
+  if(!st.thumbWristBuf) st.thumbWristBuf = Array(4).fill(lm[0].y);
+  st.thumbWristBuf.shift(); st.thumbWristBuf.push(lm[0].y);
+  const wristVelY = st.thumbWristBuf[3] - st.thumbWristBuf[0];
+  const wristStable = Math.abs(wristVelY) < 0.025; // le poignet reste stable
+
+  // Machine à états : rest → descending → rising → rest
+  if(!st.thumbState) st.thumbState = 'rest';
+  if(!st.thumbYStart) st.thumbYStart = null;
+  if(!st.thumbFrames) st.thumbFrames = 0;
+
+  switch(st.thumbState){
+    case 'rest':
+      if(avgVel > THUMB_VEL_THRESH && !st.tapCooldown && isolOk){
+        st.thumbState  = 'descending';
+        st.thumbYStart = smY;
+        st.thumbFrames = 1;
+        st.thumbPeakV  = avgVel;
+        st.thumbWristOk = wristStable; // capturer l'état du poignet au début
+      }
+      break;
+
+    case 'descending':
+      st.thumbFrames++;
+      if(avgVel > 0) st.thumbPeakV = Math.max(st.thumbPeakV||0, avgVel);
+      // Annuler si le poignet monte trop (= geste curseur, pas frappe espace)
+      if(!wristStable && wristVelY < -0.02){
+        st.thumbState = 'rising'; st.thumbFrames = 0; break;
+      }
+      // Annuler si trop de voisins bougent aussi (mouvement global)
+      if(!isolOk){
+        st.thumbState = 'rising'; st.thumbFrames = 0; break;
+      }
+      // Fin de descente : inversion ou plateau
+      if(avgVel < -THUMB_VEL_THRESH * 0.3 || st.thumbFrames > THUMB_MAX_FRAMES){
+        const amp = smY - (st.thumbYStart||smY);
+        const validAmp  = amp > THUMB_AMP_THRESH;
+        const validDur  = st.thumbFrames <= THUMB_MAX_FRAMES;
+        const validVel  = (st.thumbPeakV||0) > THUMB_VEL_THRESH * 1.4; // légèrement assoupli
+        if(validAmp && validDur && validVel && !st.tapCooldown){
+          const n = Date.now();
+          if(n - st.lastTapTime > THUMB_COOLDOWN_MS){
+            pressKey('ESPACE', fi, st.thumbPeakV||0);
+            st.tapCooldown  = true;
+            st.lastTapTime  = n;
+            setTimeout(()=>{ st.tapCooldown=false; }, THUMB_COOLDOWN_MS);
+          }
+        }
+        st.thumbState  = 'rising';
+        st.thumbFrames = 0;
+      }
+      break;
+
+    case 'rising':
+      st.thumbFrames++;
+      if(avgVel < 0 || st.thumbFrames > 12){
+        st.thumbState  = 'rest';
+        st.thumbYStart = null;
+        st.thumbFrames = 0;
+      }
+      break;
+  }
+
+  // Affichage barre (extension = distance pouce/MCP)
+  const d   = dist2(tip, lm[0]);
+  const pct = Math.round(Math.min(1, d/0.4)*100);
+  const bar = document.getElementById('ff'+fi), val = document.getElementById('fv'+fi);
+  if(bar) bar.style.height = pct+'%';
+  if(val) val.textContent  = pct+'%';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DÉTECTEUR MULTI-SIGNAL — distingue frappe intentionnelle vs déplacement
+//
+// Problème fondamental : un déplacement de main produit aussi une vélocité Y.
+// Solution : score composite de 5 signaux indépendants. Une frappe réelle
+// doit TOUS les satisfaire — un déplacement parasite en rate au moins 2.
+//
+// Signaux utilisés :
+//  S1 — Vélocité Y relative du doigt par rapport au poignet (élimine translations)
+//  S2 — Asymétrie descente/remontée (frappe = descente rapide, remontée lente)
+//  S3 — Isolation : les autres doigts restent stables (déplacement = tous bougent)
+//  S4 — Flexion : angle DIP-PIP-MCP change lors d'une vraie frappe
+//  S5 — Amplitude > seuil ET retour vers baseline (frappe complète, pas un glissement)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function processFinger(fi,li,lm){
+  if(li===0){processThumb(fi,lm);return;}
+  const st=FS[fi];
+  const tip=lm[FTIP[li]],pip=lm[FPIP[li]],mcp=lm[FMCP[li]];
+  const wrist=lm[0]; // landmark 0 = poignet
+
+  // ── S1 : Vélocité RELATIVE au poignet ────────────────────────────────────
+  // Si la main se déplace en bloc, tip.y et wrist.y bougent ensemble → relY ≈ 0
+  // Si le doigt frappe, tip.y descend mais wrist.y reste stable → relY > 0
+  const rawRelY = (tip.y - wrist.y); // position relative au poignet
+  const rawV_abs = tip.y - (st.kf.x !== null ? st.kf.x : tip.y);
+  const sy = kalmanUpdate(st.kf, tip.y, rawV_abs);
+
+  // Kalman séparé pour la position relative
+  if(!st.kfRel) st.kfRel = makeKalman(0.006, 0.015);
+  const syRel = kalmanUpdate(st.kfRel, rawRelY, 0);
+
+  // Vélocité relative (différence de la position relative lissée)
+  st.vBuf.shift(); st.vBuf.push(syRel);
+  const half = Math.floor(VWIN/2);
+  const vRel = (st.vBuf.slice(half).reduce((a,b)=>a+b,0)/half)
+             - (st.vBuf.slice(0,half).reduce((a,b)=>a+b,0)/half);
+  st.lastVelocity = vRel;
+
+  // ── Extension du doigt ────────────────────────────────────────────────────
+  const ext = Math.min(1, dist2(tip,mcp) / Math.max(dist2(tip,pip)+dist2(pip,mcp), 0.001));
+
+  // ── Flexion (angle PIP) : variation de la courbure du doigt ──────────────
+  // Produit scalaire pip→tip × pip→mcp pour estimer l'angle
+  const v1x=tip.x-pip.x, v1y=tip.y-pip.y;
+  const v2x=mcp.x-pip.x, v2y=mcp.y-pip.y;
+  const dot = v1x*v2x + v1y*v2y;
+  const mag = Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y);
+  const angleRad = mag > 0.0001 ? Math.acos(Math.max(-1,Math.min(1,dot/mag))) : Math.PI;
+  // Stocker l'historique d'angle pour détecter la variation
+  if(!st.angleBuf) st.angleBuf = Array(4).fill(angleRad);
+  st.angleBuf.shift(); st.angleBuf.push(angleRad);
+  const dAngle = st.angleBuf[st.angleBuf.length-1] - st.angleBuf[0]; // positif = flexion
+
+  // ── Affichage barre (ext) ─────────────────────────────────────────────────
+  const pct = Math.round(ext*100);
+  const bar = document.getElementById('ff'+fi), val = document.getElementById('fv'+fi);
+  if(bar) bar.style.height = pct+'%';
+  if(val) val.textContent = pct+'%';
+
+  if(calibrating){ st.restSamples.push(sy); return; }
+  if(st.baseline===null) return;
+
+  // ── Paramètres adaptés par doigt + sensibilité ───────────────────────────────
+  const sensFactor = 1 + (sensitivity-1)*0.18;
+  // Petit doigt : seuils abaissés davantage (frappe naturellement plus faible)
+  // Annulaire : légèrement abaissé
+  const fingerFactor = st.isPinky ? TAP.PINKY_FACTOR : st.isRing ? TAP.RING_FACTOR : 1.0;
+
+  // §1.1 — Mise à jour buffer X du poignet (pour S8)
+  st.wristXBuf.shift(); st.wristXBuf.push(wrist.x);
+
+  // Seuils avec constantes TAP nommées
+  const VEL_THRESH  = TAP.VEL_BASE * sensFactor * fingerFactor;
+  const AMP_THRESH  = TAP.AMP_BASE * sensFactor * fingerFactor;
+  const EXT_MIN     = st.isPinky ? 0.08 : st.isRing ? 0.12 : 0.16; // ↓ légèrement
+  const ISOLATION_THRESH = 0.0035;
+
+  // ── S3 : Score d'isolation — les voisins ne bougent pas ──────────────────
+  // Vélocité moyenne des 2 doigts voisins (si main déplace → ils bougent aussi)
+  function neighborVel(fj){
+    return FS[fj] ? Math.abs(FS[fj].lastVelocity||0) : 0;
+  }
+  const neighbors = fi < 5
+    ? [fi-1, fi+1].filter(j=>j>=0&&j<=4).map(j=>neighborVel(j))
+    : [fi-1, fi+1].filter(j=>j>=5&&j<=9).map(j=>neighborVel(j));
+  const avgNeighborVel = neighbors.length
+    ? neighbors.reduce((a,b)=>a+b,0)/neighbors.length : 0;
+  // Score isolation : 1 si voisins stables, 0 si voisins bougent autant
+  const isolationScore = Math.max(0, 1 - avgNeighborVel / Math.max(Math.abs(vRel), 0.001));
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MACHINE À ÉTATS MULTI-SIGNAL
+  // ══════════════════════════════════════════════════════════════════════════
+  switch(st.tapState){
+
+    case 'rest': {
+      // Entrée en descente : S1 (vélocité relative) ET extension suffisante
+      if(vRel > VEL_THRESH && ext > EXT_MIN){
+        st.tapState      = 'descending';
+        st.peakVelocity  = vRel;
+        st.descendFrames = 1;
+        st.yAtStart      = syRel;      // position relative de départ
+        st.minYReached   = syRel;
+        st.peakDAngle    = dAngle;     // flexion au moment du départ
+        st.isolSum       = isolationScore; // cumul score isolation
+        st.descendStartT = Date.now();
+      }
+      break;
+    }
+
+    case 'descending': {
+      st.descendFrames++;
+      st.isolSum = (st.isolSum||0) + isolationScore;
+      if(vRel > 0) st.peakVelocity = Math.max(st.peakVelocity, vRel);
+      if(syRel > (st.minYReached||syRel)) st.minYReached = syRel;
+      if(dAngle > (st.peakDAngle||0)) st.peakDAngle = dAngle;
+
+      // Critère de fin de descente : inversion de vélocité OU plateau prolongé
+      const reversing = vRel < -VEL_THRESH * 0.25;
+      const plateau   = vRel < VEL_THRESH * 0.12 && st.descendFrames > 2;
+      const tooLong   = st.descendFrames > TAP.DESCENT_MAX; // >~450ms à 30fps → c'est un glissement
+
+      if(reversing || plateau || tooLong){
+        if(!tooLong){
+          // ── Calcul du SCORE COMPOSITE ──────────────────────────────────
+          const amp = (st.minYReached||syRel) - (st.yAtStart||syRel);
+
+          // S1 — Vélocité relative suffisante
+          const s1 = st.peakVelocity > VEL_THRESH ? 1 : 0;
+
+          // S2 — Amplitude suffisante
+          const s2 = amp > AMP_THRESH ? 1 : 0;
+
+          // S3 — Isolation : score moyen > 0.45 pendant la descente
+          const avgIsol = (st.isolSum||0) / st.descendFrames;
+          const s3 = avgIsol > 0.45 ? 1 : 0;
+
+          // S4 — Flexion détectée (le doigt s'est légèrement courbé)
+          // Permissif : même 0 si pas de flexion détectable (webcam frontale)
+          const s4 = (st.peakDAngle||0) > -0.05 ? 1 : 0; // presque toujours vrai
+
+          // S5 — Extension suffisante (doigt tendu, pas un glissement de poing)
+          const s5 = ext > EXT_MIN ? 1 : 0;
+
+          // S6 — Durée raisonnable calibrée 60-100 MPM : frappe = 45–320ms
+          // (à 100 MPM la frappe est ~50ms, à 60 MPM ~120ms)
+          const duration = Date.now() - (st.descendStartT||Date.now());
+          const s6 = duration >= 40 && duration <= 340 ? 1 : 0;
+
+          // S7 — Ratio signal/bruit : vélocité du doigt >> voisins (nouveau signal)
+          // Distingue déplacement global (tous les doigts à vitesse similaire) vs frappe isolée
+          const avgN = (st.isolSum||0) / st.descendFrames; // déjà calculé
+          // Si le doigt va nettement plus vite que ses voisins → bonus
+          const velRatio = Math.abs(vRel) / Math.max(avgNeighborVel, 0.0008);
+          const s7 = velRatio > 2.2 ? 1 : 0;
+
+          // SEUIL : 5/7 signaux minimum (plus strict qu'avant pour réduire faux positifs)
+          // S4 est quasi toujours vrai (permissif), donc en pratique 4/6 signaux discriminants
+          const score = s1+s2+s3+s4+s5+s6+s7;
+          // §1.1 — S8 : anti-faux-positifs sur les index (fi=3 et fi=6)
+          // Mesure la vitesse horizontale normalisée du poignet sur 6 frames
+          let s8 = 1;
+          if(fi===3||fi===6||fi===2||fi===7){
+            const wx = st.wristXBuf;
+            const vHoriz = Math.abs(wx[wx.length-1] - wx[0]) / wx.length;
+            s8 = vHoriz > 0.015 ? 0 : 1;
+          }
+          const scoreEff = score * s8; // annule le score si déplacement horizontal rapide
+          st.lastScore = score;
+          st.lastSignals = {s1,s2,s3,s4,s5,s6,s7};
+
+          const scoreMin = TAP.SCORE_MIN;
+          if(scoreEff >= scoreMin && !st.tapCooldown){
+            const now = Date.now();
+            // §1.2 — Cooldown adaptatif basé sur WPM mesuré
+            const wpm = Metrics.getWPM();
+            const wpmFactor = wpm > 70 ? 0.82 : wpm > 45 ? 0.94 : 1.0;
+            const cdMs = Math.round((st.isPinky ? TAP.COOLDOWN_PINKY : st.isRing ? TAP.COOLDOWN_RING : TAP.COOLDOWN_STD) * wpmFactor);
+            if(now - st.lastTapTime > cdMs){
+              const t0 = performance.now();
+              const k  = getKey(fi, lm);
+              if(k){
+                pressKey(k, fi, st.peakVelocity, st);
+                Metrics.recordLatency(Math.round(performance.now()-t0));
+              }
+              st.tapCooldown = true;
+              st.lastTapTime = now;
+              setTimeout(()=>{ st.tapCooldown=false; }, cdMs-20);
+            }
+          }
+        }
+        st.tapState      = 'rising';
+        st.peakVelocity  = 0;
+        st.peakDAngle    = 0;
+        st.descendFrames = 0;
+      }
+      break;
+    }
+
+    case 'rising': {
+      st.descendFrames++;
+      // Retour à la baseline relative (position relative ≈ position initiale)
+      const baselineRel = st.baseline - wrist.y; // baseline absolue → relative
+      // §1.3 — Seuil de retour plus strict pour les auriculaires (anti-rebond)
+      const returnFactor = st.isPinky ? 0.40 : 0.55;
+      const returned = syRel < baselineRel + AMP_THRESH * returnFactor;
+      const timeout  = st.descendFrames > 22;
+      if(returned || timeout){
+        st.tapState      = 'rest';
+        st.descendFrames = 0;
+        st.yAtStart      = null;
+        st.minYReached   = null;
+      }
+      break;
+    }
+  }
+
+  st.lastSmooth = sy;
+
+  // ── Live hover highlight sur le clavier virtuel ───────────────────────────
+  if(calibDone && st.baseline!==null){
+    const hk=getHoverKey(fi,lm);
+    const prev=st._hoverKey;
+    if(hk!==prev){
+      if(prev){const el=document.getElementById('key-'+prev);if(el&&!el._tapped){el.style.background='';el.style.boxShadow='';}}
+      if(hk&&!st.tapCooldown){
+        const el=document.getElementById('key-'+hk);
+        if(el){el.style.background=FC[fi]+'22';el.style.boxShadow=`inset 0 0 0 1.5px ${FC[fi]}88`;}
+      }
+      st._hoverKey=hk;
+    }
+  }
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  GESTES SPÉCIAUX — SWIPES ET TOAST                           ║
+// ╚══════════════════════════════════════════════════════════════╝
+// ============================================================
+// GESTES SPÉCIAUX
+// ============================================================
+// ============================================================
+// GESTES SPÉCIAUX — swipes uniquement (pause supprimée)
+// ============================================================
+// isHandFist conservé pour exclure les poings des swipes
+function isHandFist(lm){
+  let folded = 0;
+  for(let li=1;li<=4;li++){
+    const tip=lm[FTIP[li]], pip=lm[FPIP[li]], mcp=lm[FMCP[li]];
+    if(dist2(tip, mcp) < dist2(pip, mcp)*1.0) folded++;
+  }
+  return folded >= 4;
+}
+
+// gesturePaused toujours false (pause supprimée)
+let gesturePaused = false;
+
+const swipeHistory = {
+  left:  {x:[], t:[]},
+  right: {x:[], t:[]}
+};
+const SWIPE_WIN = 12;
+
+function updateSwipe(side, wristX, ts){
+  const h = swipeHistory[side];
+  h.x.push(wristX); h.t.push(ts);
+  if(h.x.length > SWIPE_WIN){ h.x.shift(); h.t.shift(); }
+}
+
+function detectSwipe(side){
+  const h = swipeHistory[side];
+  if(h.x.length < SWIPE_WIN) return null;
+  const dt = h.t[h.t.length-1] - h.t[0];
+  if(dt < 50 || dt > 700) return null;
+  const dx = h.x[h.x.length-1] - h.x[0];
+  const speed = Math.abs(dx) / (dt/1000);
+  if(speed < 0.25) return null;
+  if(Math.abs(dx) < 0.12) return null;
+  return dx > 0 ? 'camRight' : 'camLeft';
+}
+
+function clearSwipe(side){
+  swipeHistory[side].x = [];
+  swipeHistory[side].t = [];
+}
+
+let lastGestureTime = 0;
+const GESTURE_COOLDOWN = 700;
+
+function processGestures(hands, handDataArr){
+  const now = Date.now();
+  if(!calibDone) return;
+  if(now - lastGestureTime < GESTURE_COOLDOWN) return;
+
+  hands.forEach((lm, idx)=>{
+    const side = handDataArr[idx]?.side || 'left';
+    if(isHandFist(lm)) return;
+
+    updateSwipe(side, lm[0].x, now);
+    const swipe = detectSwipe(side);
+
+    if(swipe === 'camLeft' && side === 'right'){
+      pressKey('↵', 9, 0.5);
+      lastGestureTime = now;
+      clearSwipe(side);
+      showGestureToast('↵ Nouvelle ligne', '#1D9E75');
+      return;
+    }
+
+    if(swipe === 'camLeft' && side === 'left'){
+      let t = text;
+      t = t.trimEnd();
+      const lastSpace = t.lastIndexOf(' ');
+      text = lastSpace >= 0 ? t.slice(0, lastSpace+1) : '';
+      document.getElementById('text-span').textContent = text;
+      document.getElementById('char-count').textContent = text.replace(/\n/g,'').length+' caractères';
+      lastGestureTime = now;
+      clearSwipe(side);
+      showGestureToast('⌫ Mot effacé', '#D85A30');
+      return;
+    }
+  });
+}
+
+// ── Toast de notification geste ──────────────────────────────────────────────
+let gestureToastTimer = null;
+function showGestureToast(msg, color){
+  let toast = document.getElementById('gesture-toast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'gesture-toast';
+    toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:20px;font-size:15px;font-weight:700;color:#fff;z-index:9999;pointer-events:none;transition:opacity 0.3s;box-shadow:0 4px 16px rgba(0,0,0,0.3)';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.background = color || '#333';
+  toast.style.opacity = '1';
+  if(gestureToastTimer) clearTimeout(gestureToastTimer);
+  gestureToastTimer = setTimeout(()=>{ toast.style.opacity='0'; }, 1200);
+}
+
+
+
+// ============================================================
+// MODE CURSEUR — Contrôle de la souris avec l'index
+// ============================================================
+// Activation : geste "V" (index + majeur levés, autres repliés) avec n'importe quelle main
+// Déplacement : l'index (n'importe quelle main active) déplace le curseur
+// Clic         : légère flexion de l'index (angle PIP > seuil) → clic gauche simulé
+// Désactivation: refaire le geste "V"
+// ============================================================
+
+// ============================================================
+// MODE CURSEUR v2 — Curseur natif OS
+// ============================================================
+// Activation  : 4 doigts repliés SAUF le pouce (geste distinctif)
+// Désactivation: même geste
+// Déplacement : bout de l'index, lissage Kalman
+// Clic gauche : pincement pouce↔index (pince puis relâche = 1 clic)
+// ============================================================
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  MODE CURSEUR — CONTRÔLE SOURIS PAR INDEX + PINCEMENT        ║
+// ╚══════════════════════════════════════════════════════════════╝
+let cursorMode = false;
+let cursorModeLock = 0;
+const CURSOR_MODE_LOCK_MS = 900;
+
+// Lissage Kalman pour la souris (moins de lag que exponentiel)
+let mouseKfX = null, mouseKfY = null;
+function makeMouseKalman(){ return {x:null, p:1, q:0.005, r:0.018}; }
+mouseKfX = makeMouseKalman();
+mouseKfY = makeMouseKalman();
+function kfMouse(kf, z){
+  if(kf.x===null){ kf.x=z; return z; }
+  kf.p += kf.q;
+  const K = kf.p/(kf.p+kf.r);
+  kf.x += K*(z-kf.x);
+  kf.p *= (1-K);
+  return kf.x;
+}
+
+// Clic : détection pincement pouce↔index
+// État : 'open' → 'pinched' → 'released' (= 1 clic)
+let pinchClickState = 'open';   // 'open' | 'pinched'
+let pinchClickLock  = 0;
+const PINCH_CLICK_LOCK_MS = 400;
+const PINCH_THRESH_CLOSE  = 0.055; // distance normalisée pouce/index → serré
+const PINCH_THRESH_OPEN   = 0.090; // distance pour considérer relâché
+
+// Confirmation du geste d'activation (doigts repliés sauf pouce)
+let thumbOnlyFrames = 0;
+const THUMB_ONLY_CONFIRM = 7; // ~230ms
+
+// Détecte "4 doigts repliés, pouce libre"
+function isThumbOnlyGesture(lm){
+  // Pouce levé : bout du pouce nettement plus haut que sa base (tip.y << mcp.y)
+  const thumbUp = lm[FTIP[0]].x < lm[FMCP[0]].x - 0.03 ||
+                  lm[FTIP[0]].y < lm[FPIP[0]].y - 0.01;
+
+  // Les 4 autres doigts repliés : tip proche du MCP
+  let folded = 0;
+  for(let li=1; li<=4; li++){
+    const tip=lm[FTIP[li]], mcp=lm[FMCP[li]], pip=lm[FPIP[li]];
+    if(dist2(tip,mcp) < dist2(pip,mcp)*1.05) folded++;
+  }
+  return folded >= 4;
+}
+
+// Curseur natif : on dispatch des MouseEvents sur les éléments réels
+// → le navigateur déplace son propre curseur si requestPointerLock est OFF
+// En pratique on ne peut pas bouger le curseur OS depuis un navigateur sans
+// requestPointerLock. On utilise donc l'API ElementFromPoint + mousemove
+// synthétique pour interagir avec la page, et on masque tout élément custom.
+
+function moveSysCursor(nx, ny){
+  // nx, ny : 0-1 dans l'espace page
+  const px = Math.round(nx * window.innerWidth);
+  const py = Math.round(ny * window.innerHeight);
+  // On dispatch un mousemove sur l'élément sous le curseur
+  // pour que la page réagisse (hover, tooltips, etc.)
+  const target = document.elementFromPoint(px, py);
+  if(target){
+    target.dispatchEvent(new MouseEvent('mousemove',{
+      bubbles:true, cancelable:true, clientX:px, clientY:py, view:window
+    }));
+  }
+  // Mettre à jour les coords globales pour le clic
+  _sysMouseX = px;
+  _sysMouseY = py;
+}
+let _sysMouseX = 0, _sysMouseY = 0;
+
+function triggerSysClick(nx, ny){
+  const px = Math.round(nx * window.innerWidth);
+  const py = Math.round(ny * window.innerHeight);
+  const target = document.elementFromPoint(px, py);
+  if(target){
+    target.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,clientX:px,clientY:py,view:window,button:0,buttons:1}));
+    target.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,clientX:px,clientY:py,view:window,button:0,buttons:0}));
+    target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:px,clientY:py,view:window}));
+  }
+}
+
+let indexClickActive = false; // pour compatibilité avec drawCursorOnCanvas
+
+// Nettoyage : aucun élément curseur custom à créer
+function getFakeCursor(){ return null; }
+function updateCursorModeUI(){
+  const pill = document.getElementById('cursor-mode-pill');
+  if(!cursorMode){
+    if(pill){ pill.style.display='none'; }
+    // Rétablir le curseur natif
+    document.body.style.cursor = '';
+  } else {
+    if(pill){ pill.style.display=''; pill.className='pill cursor'; }
+    // Passer en curseur "none" pour que l'OS ne soit pas perturbé
+    // On garde le curseur natif visible — on ne le cache PAS
+    document.body.style.cursor = '';
+  }
+}
+
+// Icône curseur sur le canvas vidéo (réticule discret)
+function drawCursorOnCanvas(ctx, W, H){
+  if(!cursorMode) return;
+  const smX = mouseKfX.x !== null ? mouseKfX.x : 0.5;
+  const smY = mouseKfY.x !== null ? mouseKfY.x : 0.5;
+  const camX = 1 - smX;
+  const px = camX * W;
+  const py = smY * H;
+  ctx.save();
+  const clr = indexClickActive ? '#EF9F27' : 'rgba(255,255,255,0.85)';
+  ctx.strokeStyle = clr; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.arc(px, py, 8, 0, 2*Math.PI); ctx.stroke();
+  ctx.globalAlpha = 0.75;
+  [[px-13,py,px-4,py],[px+4,py,px+13,py],[px,py-13,px,py-4],[px,py+4,px,py+13]].forEach(([x1,y1,x2,y2])=>{
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+  if(indexClickActive){
+    ctx.beginPath(); ctx.arc(px,py,3,0,2*Math.PI);
+    ctx.fillStyle='#EF9F27'; ctx.globalAlpha=1; ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Traitement mode curseur — appelé dans onResults
+function processCursorMode(hands, handDataArr, ctx, W, H){
+  const now = Date.now();
+
+  // ── Détection geste d'activation : pouce seul levé ───────────────────────
+  let thumbOnlyDetected = false;
+  hands.forEach(lm => {
+    if(isThumbOnlyGesture(lm)) thumbOnlyDetected = true;
+  });
+
+  if(thumbOnlyDetected){
+    thumbOnlyFrames++;
+    if(thumbOnlyFrames === THUMB_ONLY_CONFIRM && now > cursorModeLock){
+      cursorMode     = !cursorMode;
+      cursorModeLock = now + CURSOR_MODE_LOCK_MS;
+      thumbOnlyFrames = 0;
+      // Reset Kalman
+      mouseKfX = makeMouseKalman();
+      mouseKfY = makeMouseKalman();
+      pinchClickState = 'open';
+      showGestureToast(cursorMode ? '🖱 Mode curseur ON' : '⌨ Mode clavier', cursorMode ? '#378ADD' : '#1D9E75');
+      updateCursorModeUI();
+    }
+  } else {
+    thumbOnlyFrames = 0;
+  }
+
+  if(!cursorMode) return;
+  if(hands.length === 0) return;
+
+  const activeLm = hands[0];
+
+  // ── Déplacement : bout de l'index ────────────────────────────────────────
+  const tip   = activeLm[FTIP[1]];
+  const targetX = 1 - tip.x;
+  const targetY = tip.y;
+
+  const smX = kfMouse(mouseKfX, targetX);
+  const smY = kfMouse(mouseKfY, targetY);
+
+  // §4.1 — Zone morte : ne pas bouger si déplacement < TAP.DEAD_ZONE
+  const dx = Math.abs(smX - lastCursorX), dy = Math.abs(smY - lastCursorY);
+  if(dx + dy >= TAP.DEAD_ZONE){
+    lastCursorX = smX; lastCursorY = smY;
+    moveSysCursor(smX, smY);
+  }
+
+  // ── Clic : pincement pouce↔index ─────────────────────────────────────────
+  const thumbTip = activeLm[FTIP[0]];
+  const indexTip = activeLm[FTIP[1]];
+  const pinchDist = dist2(thumbTip, indexTip);
+
+  switch(pinchClickState){
+    case 'open':
+      if(pinchDist < PINCH_THRESH_CLOSE && now > pinchClickLock){
+        pinchClickState  = 'pinched';
+        indexClickActive = true;
+      }
+      break;
+    case 'pinched':
+      if(pinchDist > PINCH_THRESH_OPEN){
+        // §4.2 — Double-clic par double pincement
+        const nowClick = Date.now();
+        if(nowClick - lastPinchClickTime < 500){ pinchClickCount++; } else { pinchClickCount = 1; }
+        lastPinchClickTime = nowClick;
+        // Relâche = clic
+        triggerSysClick(smX, smY);
+        if(pinchClickCount === 2){
+          // Dispatcher dblclick sur la cible
+          const px2=Math.round(smX*window.innerWidth), py2=Math.round(smY*window.innerHeight);
+          const tgt2=document.elementFromPoint(px2,py2);
+          if(tgt2) tgt2.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true,clientX:px2,clientY:py2,view:window}));
+          showGestureToast('🖱 Double-clic','#534AB7');
+        } else {
+          showGestureToast('🖱 Clic', '#378ADD');
+        }
+        // §4.3 — Son optionnel sur clic curseur
+        const sCb2=document.getElementById('sound-cb');
+        if(sCb2&&sCb2.checked) playClick();
+        pinchClickState  = 'open';
+        indexClickActive = false;
+        pinchClickLock   = Date.now() + PINCH_CLICK_LOCK_MS;
+      }
+      break;
+  }
+
+  // ── Dessin curseur sur canvas (cercle natif-like) ─────────────────────────
+  drawCursorOnCanvas(ctx, W, H);
+}
+
+
+function onResults(results){
+  // ── §6.1 Limitation FPS ──────────────────────────────────────────────────
+  const nowThrottle = performance.now();
+  if(nowThrottle - lastFrameTime < 1000/fpsLimit){ return; }
+  lastFrameTime = nowThrottle;
+
+  const video=document.getElementById('video');
+  const canvas=document.getElementById('overlay');
+  const ctx=canvas.getContext('2d');
+  canvas.width=video.videoWidth||video.offsetWidth;
+  canvas.height=video.videoHeight||video.offsetHeight;
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  frameCount++;
+  const now=performance.now();
+  if(now-lastFpsTime>1000){
+    document.getElementById('fps-out').textContent=Math.round(frameCount*1000/(now-lastFpsTime))+' fps';
+    frameCount=0;lastFpsTime=now;
+  }
+  ctx.save();ctx.scale(-1,1);ctx.translate(-W,0);
+  const hands=results.multiHandLandmarks||[];
+  const handedness=results.multiHandedness||[];
+  document.getElementById('hand-detect').textContent=hands.length+' main(s)';
+  // ── Résolution robuste des côtés (toutes mains en même temps) ──────────────
+  const rawHands = hands.map((lm,i)=>({
+    wristX: lm[0].x,
+    mpLabel: handedness[i]?.classification?.[0]?.label||'Left',
+    mpConf:  handedness[i]?.classification?.[0]?.score||0,
+  }));
+  const resolvedSides = resolveAllHands(rawHands);
+  const handDataArr = hands.map((lm,i)=>({
+    side:    resolvedSides[i]||'left',
+    conf:    rawHands[i].mpConf,
+    wristX:  lm[0].x,
+    raw:     rawHands[i].mpLabel,
+  }));
+  const seenLeft  = handDataArr.some(h=>h.side==='left');
+  const seenRight = handDataArr.some(h=>h.side==='right');
+  updateHandVerification(seenLeft,seenRight,handDataArr);
+
+  // ── Détection des gestes spéciaux ──────────────────────────────────────────
+  if(hands.length > 0) processGestures(hands, handDataArr);
+
+  // ── Mode curseur ────────────────────────────────────────────────────────────
+  if(hands.length > 0) processCursorMode(hands, handDataArr, ctx, W, H);
+
+  // ── Recalibration silencieuse de baseline (drift correction) ───────────────
+  maybeSilentRecalib();
+
+  if(calibrating){
+    // N'incrémente le compteur que si les DEUX mains sont présentes
+    const bothPresent = seenLeft && seenRight;
+    if(bothPresent){
+      calibCount++;
+      document.getElementById('calib-bar').style.width=Math.round(calibCount/calibTotal*100)+'%';
+    }
+    // ── §2.1 Calibration 3 phases visuelles ──────────────────────────────────
+    const phase = calibCount < 27 ? 1 : calibCount < 55 ? 2 : 3;
+    const phaseEl = document.getElementById('calib-phase');
+    const barEl   = document.getElementById('calib-bar');
+    const msgEl   = document.getElementById('calib-msg');
+    const subEl   = document.getElementById('calib-sub');
+    if(phaseEl) phaseEl.textContent = 'Phase '+phase+'/3';
+    if(phase===1){
+      if(barEl) barEl.style.background='#5DCAA5';
+      if(bothPresent && calibCount===1){ msgEl.textContent='Phase 1/3 — Position de repos'; subEl.textContent='Mains à plat, doigts détendus'; }
+    } else if(phase===2){
+      if(barEl) barEl.style.background='#EF9F27';
+      if(calibCount===28){ msgEl.textContent='Phase 2/3 — Levez légèrement les doigts'; subEl.textContent='Juste 1 cm au-dessus de la table'; }
+    } else {
+      if(barEl) barEl.style.background='#5DCAA5';
+      if(calibCount===55){ msgEl.textContent='Phase 3/3 — Reposez-les'; subEl.textContent='Retour en position naturelle'; }
+    }
+    // Messages adaptatifs quand les mains manquent
+    if(!bothPresent && calibCount===0){
+      if(!seenLeft && !seenRight) subEl.textContent='En attente des deux mains…';
+      else if(!seenLeft)          subEl.textContent='⚠ Main gauche manquante';
+      else if(!seenRight)         subEl.textContent='⚠ Main droite manquante';
+      else                        subEl.textContent='Deux mains détectées — ne bougez pas';
+    }
+    // Collecte les échantillons seulement si les deux mains sont là
+    if(bothPresent){
+      hands.forEach((lm,idx)=>{
+        const side=handDataArr[idx]?.side||'left';
+        for(let li=1;li<=4;li++){
+          const fi=gfi(side,li);
+          const sy=smoothVal(FS[fi],lm[FTIP[li]].y);
+          FS[fi].restSamples.push(sy);
+        }
+      });
+    }
+    if(calibCount>=calibTotal){
+      // Calcul des baselines — vérifie que les 10 doigts ont des données
+      let missingFingers=0;
+      for(let i=0;i<10;i++){
+        const s=FS[i];
+        if(s.restSamples.length>5){
+          const sorted=[...s.restSamples].sort((a,b)=>a-b);
+          const mid=sorted.slice(Math.floor(sorted.length*0.15),Math.floor(sorted.length*0.85));
+          s.baseline=mid.reduce((a,b)=>a+b)/mid.length;
+        } else { missingFingers++; }
+      }
+      calibrating=false; calibDone=true;
+      document.getElementById('calib-overlay').classList.add('hidden');
+      document.getElementById('btn-calib').disabled=false;
+      if(missingFingers>0){
+        console.warn(missingFingers+' doigt(s) sans baseline — recalibration recommandée');
+      }
+    }
+  }
+
+  // Traiter chaque main détectée — chaque main écrit indépendamment
+  // (skip si en pause)
+  const sidesSeenThisFrame = new Set(handDataArr.map(h=>h.side));
+  // Construire la map fi→landmarks pour la détection de conflits
+  const landmarksByFi = new Map();
+  hands.forEach((lm,idx)=>{
+    const side=handDataArr[idx]?.side||'left';
+    for(let li=1;li<=4;li++) landmarksByFi.set(gfi(side,li), lm);
+  });
+  if(!gesturePaused && !cursorMode){
+  hands.forEach((lm,idx)=>{
+    const side=handDataArr[idx]?.side||'left';
+    for(let li=0;li<=4;li++){const fi=gfi(side,li);processFinger(fi,li,lm);}
+  });
+  // Résoudre les conflits inter-doigts après traitement
+  resolveConflicts(landmarksByFi);
+  }
+  // Reset uniquement pour les mains ABSENTES ce frame (ne perturbe pas l'autre)
+  if(!sidesSeenThisFrame.has('left'))
+    for(let li=0;li<=4;li++){const st=FS[gfi('left',li)];st.lastSmooth=null;st.thumbPeak=false;st.tapState='rest';st.peakVelocity=0;st.descendFrames=0;
+      if(st._hoverKey){const el=document.getElementById('key-'+st._hoverKey);if(el){el.style.background='';el.style.boxShadow='';}st._hoverKey=null;}
+    }
+  if(!sidesSeenThisFrame.has('right'))
+    for(let li=0;li<=4;li++){const st=FS[gfi('right',li)];st.lastSmooth=null;st.thumbPeak=false;st.tapState='rest';st.peakVelocity=0;st.descendFrames=0;
+      if(st._hoverKey){const el=document.getElementById('key-'+st._hoverKey);if(el){el.style.background='';el.style.boxShadow='';}st._hoverKey=null;}
+    }
+
+  const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+  const now_ms = Date.now();
+
+  hands.forEach((lm,idx)=>{
+    const side=handDataArr[idx]?.side||'left';
+
+    // ── Skeleton ──────────────────────────────────────────────────────────────
+    CONN.forEach(([a,b])=>{
+      ctx.beginPath();ctx.moveTo(lm[a].x*W,lm[a].y*H);ctx.lineTo(lm[b].x*W,lm[b].y*H);
+      ctx.strokeStyle='rgba(255,255,255,0.20)';ctx.lineWidth=1.2;ctx.stroke();
+    });
+
+    for(let li=0;li<5;li++){
+      const fi=gfi(side,li),col=FC[fi];
+      const st=FS[fi];
+
+      // ── Colored finger segments ────────────────────────────────────────────
+      const seg=[FTIP[li]-3,FTIP[li]-2,FTIP[li]-1,FTIP[li]];
+      for(let s=0;s<seg.length-1;s++){
+        ctx.beginPath();ctx.moveTo(lm[seg[s]].x*W,lm[seg[s]].y*H);ctx.lineTo(lm[seg[s+1]].x*W,lm[seg[s+1]].y*H);
+        ctx.strokeStyle=col;ctx.lineWidth=li===0||li===4?2:2.5;ctx.stroke();
+      }
+
+      const tp=lm[FTIP[li]];
+      const px=tp.x*W, py=tp.y*H;
+
+      // ── Update trail buffer ────────────────────────────────────────────────
+      st.trailX.shift(); st.trailX.push(px);
+      st.trailY.shift(); st.trailY.push(py);
+
+      // ── Draw trail (fading tail) ───────────────────────────────────────────
+      for(let t=1;t<st.trailX.length;t++){
+        if(st.trailX[t-1]===null||st.trailX[t]===null) continue;
+        const alpha=(t/st.trailX.length)*0.38;
+        ctx.beginPath();
+        ctx.moveTo(st.trailX[t-1],st.trailY[t-1]);
+        ctx.lineTo(st.trailX[t],st.trailY[t]);
+        ctx.strokeStyle=col+'|'.replace('|','');
+        ctx.globalAlpha=alpha;
+        ctx.lineWidth=2;ctx.stroke();
+        ctx.globalAlpha=1;
+      }
+
+      // ── Baseline proximity indicator (vertical bar beside tip) ─────────────
+      if(calibDone && st.baseline!==null && li>0){
+        const bY=st.baseline*H;
+        // Draw baseline ghost dot
+        ctx.beginPath();ctx.arc(px,bY,3,0,2*Math.PI);
+        ctx.fillStyle=col+'88';ctx.fill();
+        // ── Velocity bar (right of tip) — montre la vélocité instantanée ────
+        const velNorm = Math.min(1, Math.abs(st.lastVelocity) / 0.06);
+        const barH2 = velNorm * 28;
+        const barX2 = px + 9;
+        const velCol = st.tapState==='descending' ? '#FFD700' : st.tapState==='rising' ? '#5DCAA5' : col+'88';
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.roundRect(barX2, py-14, 3, 28, 1); ctx.fill();
+        ctx.fillStyle = velCol;
+        ctx.beginPath(); ctx.roundRect(barX2, py+14-barH2, 3, barH2, 1); ctx.fill();
+        // Draw proximity bar (how close tip is to baseline — distance)
+        const distPx=Math.abs(py-bY);
+        const maxDist=H*0.15;
+        const barH=Math.min(distPx,maxDist);
+        const barX=px-10;
+        ctx.fillStyle='rgba(0,0,0,0.3)';
+        ctx.beginPath();ctx.roundRect(barX,Math.min(py,bY),3,Math.max(barH,3),2);ctx.fill();
+        const prox2=Math.max(0,1-distPx/maxDist);
+        const r2=prox2<0.5?220:Math.round(220*(1-prox2)*2);
+        const g2=prox2>0.5?158:Math.round(prox2*2*158);
+        ctx.fillStyle=`rgba(${r2},${g2},80,0.85)`;
+        ctx.beginPath();ctx.roundRect(barX,Math.min(py,bY),3,Math.max(barH*prox2,2),2);ctx.fill();
+      }
+
+      // ── Tap pulse ring ─────────────────────────────────────────────────────
+      const tapAge=now_ms - (st.tapFlashT||0);
+      if(tapAge<280){
+        const prog=tapAge/280;
+        const radius=(li===0||li===4?6:7)+(prog*14);
+        ctx.beginPath();ctx.arc(px,py,radius,0,2*Math.PI);
+        ctx.strokeStyle=col;ctx.lineWidth=2*(1-prog);ctx.globalAlpha=(1-prog)*0.8;ctx.stroke();
+        ctx.globalAlpha=1;
+      }
+
+      // ── Tip circle (main dot) ──────────────────────────────────────────────
+      const tipR=li===0||li===4?5:6;
+      // Couleur du cercle selon l'état de la machine à états
+      const stateColor = st.tapState==='descending' ? '#FFD700'
+                       : st.tapState==='rising'      ? '#5DCAA5'
+                       : col;
+      const stateRing  = st.tapState==='descending' ? 2.5 : 1.2;
+      ctx.beginPath();ctx.arc(px,py,tipR,0,2*Math.PI);
+      ctx.fillStyle=stateColor;ctx.fill();
+      ctx.strokeStyle=`rgba(0,0,0,${stateRing>1.5?0.5:0.35})`;ctx.lineWidth=stateRing;ctx.stroke();
+
+      // ── Hover key label above tip ──────────────────────────────────────────
+      if(calibDone && li>0){
+        const hk=getHoverKey(fi,lm);
+        if(hk){
+          const label=hk==='ESPACE'?'SPC':hk==='⌫'?'⌫':hk==='↵'?'↵':hk;
+          // Determine how close to baseline (proximity 0-1)
+          const prox = st.baseline!==null ? Math.max(0,1-Math.abs(tp.y-st.baseline)/0.12) : 0;
+          const bgAlpha = 0.55 + prox*0.35;
+          const scale = 1 + prox*0.3;
+          ctx.save();
+          ctx.scale(-1,1); // flip back to screen coords
+          const tx2 = -px;
+          const ty2 = py - tipR - 14;
+          const fs = Math.round(10*scale);
+          ctx.font = `bold ${fs}px sans-serif`;
+          const tw = ctx.measureText(label).width;
+          // Badge background
+          ctx.fillStyle = `rgba(0,0,0,${bgAlpha})`;
+          ctx.beginPath();ctx.roundRect(tx2-tw/2-4,ty2-fs,tw+8,fs+4,3);ctx.fill();
+          // Border (colored when close to tap)
+          if(prox>0.4){
+            ctx.strokeStyle=col;ctx.lineWidth=1.5*prox;
+            ctx.beginPath();ctx.roundRect(tx2-tw/2-4,ty2-fs,tw+8,fs+4,3);ctx.stroke();
+          }
+          // Text
+          ctx.fillStyle = prox>0.5 ? col : '#fff';
+          ctx.fillText(label, tx2-tw/2, ty2-1);
+          ctx.restore();
+        }
+      }
+    }
+
+    // ── Wrist confidence badge ─────────────────────────────────────────────
+    const conf=handedness[idx]?.classification?.[0]?.score||0;
+    const confPct=Math.round(conf*100);
+    const wristX=lm[0].x*W,wristY=lm[0].y*H;
+    const isCrossWarn=(side==='left'&&crossWarnLeft)||(side==='right'&&crossWarnRight);
+    ctx.save();ctx.scale(-1,1);
+    const tx=-(wristX)+5;
+    const confColor=isCrossWarn?'#EF9F27':conf>0.85?'#5DCAA5':'#EF9F27';
+    ctx.fillStyle='rgba(0,0,0,0.55)';
+    ctx.beginPath();ctx.roundRect(tx-2,wristY+8,52,18,4);ctx.fill();
+    ctx.fillStyle=confColor;ctx.font='bold 11px sans-serif';
+    ctx.fillText((side==='left'?'G':'D')+' '+confPct+'%',tx,wristY+21);
+    if(isCrossWarn){ctx.fillStyle='#EF9F27';ctx.font='9px sans-serif';ctx.fillText('⚠ côté ?',tx,wristY+33);}
+    ctx.restore();
+    ctx.beginPath();ctx.arc(lm[0].x*W,lm[0].y*H,4,0,2*Math.PI);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fill();
+  });
+
+  // ── Dessin du curseur virtuel (mode curseur) ──────────────────────────────
+  if(cursorMode) drawCursorOnCanvas(ctx, W, H);
+
+  // ── Badge mode curseur dans le coin ──────────────────────────────────────
+  if(cursorMode){
+    ctx.save();
+    ctx.scale(-1,1);
+    ctx.fillStyle='rgba(55,138,221,0.85)';
+    ctx.beginPath(); ctx.roundRect(-W+8, 8, 116, 22, 5); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 11px sans-serif';
+    ctx.fillText('🖱 Mode curseur ON', -W+14, 24);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function startCalib(){
+  calibrating=true;calibDone=false;calibCount=0;
+  handConfHistory.left.fill(0);handConfHistory.right.fill(0);
+  handPresenceFrames.left=0;handPresenceFrames.right=0;
+  lastSeenLeft=0;lastSeenRight=0;
+  FS.forEach(s=>{s.restSamples=[];s.baseline=null;s.buf=Array(SMOOTH).fill(null);s.vBuf=Array(VWIN).fill(0);s.lastSmooth=null;s.thumbPeak=false;s.thumbPrev=0;s.thumbDistBuf=Array(5).fill(0);s.trailX=Array(8).fill(null);s.trailY=Array(8).fill(null);s.tapFlashT=0;s.tapState='rest';s.peakVelocity=0;s.descendFrames=0;s.yAtStart=null;s.minYReached=null;s.kf=makeKalman();});
+  document.getElementById('calib-overlay').classList.remove('hidden');
+  document.getElementById('calib-bar').style.width='0%';
+  document.getElementById('calib-msg').textContent='Position de repos — 2 mains requises';
+  document.getElementById('calib-sub').textContent='Posez les DEUX mains à plat simultanément,\ntous les doigts détendus';
+  document.getElementById('btn-calib').disabled=true;
+  ['left','right'].forEach(side=>{
+    document.getElementById('hcard-'+side).className='hand-card missing';
+    document.getElementById('dot-'+side).className='stability-dot lost';
+    document.getElementById('hside-'+side).textContent='—';
+    document.getElementById('hconf-'+side).textContent='Confiance : —';
+    document.getElementById('hbar-'+side).style.width='0%';
+  });
+}
+
+async function startCamera(){
+  const btn=document.getElementById('btn-start'),pill=document.getElementById('status-pill');
+  btn.disabled=true;pill.className='pill loading';pill.textContent='Chargement…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    const vid=document.getElementById('video');
+    vid.srcObject=stream;await new Promise(r=>vid.onloadedmetadata=r);vid.play();
+    mpHands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+    // selfieMode non spécifié — Camera Utils gère déjà le miroir
+    mpHands.setOptions({
+      maxNumHands:2,
+      modelComplexity:1,
+      minDetectionConfidence:0.70,
+      minTrackingConfidence:0.65,
+    });
+    mpHands.onResults(onResults);
+    mpCamera=new Camera(vid,{onFrame:async()=>{await mpHands.send({image:vid});},width:640,height:480});
+    mpCamera.start();
+    // ── §6.3 Watchdog caméra — détecte la perte de flux ──────────────────────
+    if(cameraWatchdog) clearInterval(cameraWatchdog);
+    cameraWatchdog = setInterval(()=>{
+      if(stream && stream.getVideoTracks().length > 0){
+        const track = stream.getVideoTracks()[0];
+        if(track.readyState === 'ended'){
+          pill.textContent = 'Caméra perdue — Relancer';
+          pill.className = 'pill';
+          stopCamera();
+        }
+      }
+    }, 3000);
+    pill.className='pill active';pill.textContent='Actif — 10 doigts';
+    document.getElementById('btn-stop').disabled=false;btn.disabled=false;btn.textContent='Relancer';
+    startCalib();
+  }catch(e){pill.className='pill';pill.textContent='Erreur : '+e.message;btn.disabled=false;}
+}
+
+function stopCamera(){
+  if(cameraWatchdog){ clearInterval(cameraWatchdog); cameraWatchdog=null; }
+  if(mpCamera){mpCamera.stop();mpCamera=null;}
+  if(mpHands){mpHands.close();mpHands=null;}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  document.getElementById('video').srcObject=null;
+  document.getElementById('status-pill').className='pill';
+  document.getElementById('status-pill').textContent='Arrêté';
+  // Réinitialiser le mode curseur
+  cursorMode = false; thumbOnlyFrames = 0; cursorModeLock = 0;
+  gesturePaused = false;
+  mouseKfX = makeMouseKalman(); mouseKfY = makeMouseKalman();
+  pinchClickState = 'open'; indexClickActive = false;
+  document.getElementById('btn-stop').disabled=true;document.getElementById('btn-calib').disabled=true;
+  document.getElementById('fps-out').textContent='';
+  calibDone=false;
+  FS.forEach(s=>{s.lastSmooth=null;s.tapCooldown=false;s.thumbPeak=false;s.buf=Array(SMOOTH).fill(null);s.vBuf=Array(VWIN).fill(0);s.thumbDistBuf=Array(5).fill(0);s.trailX=Array(8).fill(null);s.trailY=Array(8).fill(null);s.tapFlashT=0;s.tapState='rest';s.peakVelocity=0;s.descendFrames=0;s.yAtStart=null;s.minYReached=null;s.kf=makeKalman();});
+  document.getElementById('calib-overlay').classList.remove('hidden');document.getElementById('calib-bar').style.width='0%';
+  ['left','right'].forEach(side=>{
+    document.getElementById('hcard-'+side).className='hand-card missing';
+    document.getElementById('dot-'+side).className='stability-dot lost';
+    document.getElementById('hside-'+side).textContent='—';
+    document.getElementById('hconf-'+side).textContent='Confiance : —';
+    document.getElementById('hbar-'+side).style.width='0%';
+  });
+  document.getElementById('hand-alert').className='hand-alert';
+  handConfHistory.left.fill(0);handConfHistory.right.fill(0);
+  handPresenceFrames.left=0;handPresenceFrames.right=0;
+  lastSeenLeft=0;lastSeenRight=0;
+}
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  WEBSOCKET — INJECTION OS VIA SERVEUR PYTHON LOCAL           ║
+// ╚══════════════════════════════════════════════════════════════╝
+// ============================================================
+// WebSocket client – injection OS via serveur Python local
+// ============================================================
+let ws = null;
+let wsReconnectTimer = null;
+let wsInjectEnabled = true;
+const WS_LOG_MAX = 60;
+
+function wsLog(msg, cls='info'){
+  const wrap = document.getElementById('ws-log');
+  if(!wrap) return;
+  const d = document.createElement('div');
+  d.className = 'ws-log-line ' + cls;
+  d.textContent = new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) + '  ' + msg;
+  // §5.2 — Filtre "Frappes seulement"
+  const filterCb = document.getElementById('ws-filter-keys');
+  if(filterCb && filterCb.checked && cls !== 'sent') d.style.display = 'none';
+  wrap.insertBefore(d, wrap.firstChild);
+  while(wrap.children.length > WS_LOG_MAX) wrap.removeChild(wrap.lastChild);
+}
+
+function wsSetStatus(state, text){
+  const dot = document.getElementById('ws-dot');
+  const st  = document.getElementById('ws-status');
+  if(dot) dot.className = state; // 'connected' | 'connecting' | 'error' | ''
+  if(st)  st.textContent = text;
+}
+
+function wsConnect(){
+  if(ws && (ws.readyState===WebSocket.OPEN||ws.readyState===WebSocket.CONNECTING)){
+    wsLog('Déjà connecté ou en cours…','info'); return;
+  }
+  const url = document.getElementById('ws-url-input').value.trim() || 'ws://localhost:9001';
+  wsSetStatus('connecting','Connexion à '+url+' …');
+  wsLog('→ Tentative de connexion à '+url,'info');
+  try {
+    ws = new WebSocket(url);
+  } catch(e){
+    wsSetStatus('error','URL invalide : '+e.message);
+    wsLog('✗ '+e.message,'err'); return;
+  }
+  document.getElementById('ws-btn-connect').disabled = true;
+  document.getElementById('ws-btn-disconnect').disabled = false;
+
+  ws.onopen = () => {
+    wsSetStatus('connected','Connecté — injection OS active');
+    wsLog('✓ Connecté au serveur','recv');
+    if(wsReconnectTimer){ clearTimeout(wsReconnectTimer); wsReconnectTimer=null; }
+    // §5.1 — Ping toutes les 5s pour mesurer la latence
+    if(window._wsPingInterval) clearInterval(window._wsPingInterval);
+    window._wsPingInterval = setInterval(()=>{
+      if(ws && ws.readyState===WebSocket.OPEN){
+        window._wsPingSent = performance.now();
+        try{ ws.send(JSON.stringify({type:'ping'})); }catch(e){}
+      }
+    }, 5000);
+  };
+
+  ws.onmessage = (evt) => {
+    try {
+      const msg = JSON.parse(evt.data);
+      if(msg.type==='server_info'){
+        wsLog('Serveur v'+msg.version+' | inject='+(msg.inject?'ON':'OFF'),'recv');
+        document.getElementById('ws-inject-cb').checked = msg.inject;
+        wsInjectEnabled = msg.inject;
+      } else if(msg.type==='ack'){
+        wsLog('✓ '+msg.key+' → '+(msg.injected?'injecté':'ignoré'),'recv');
+      } else if(msg.type==='control_ack'){
+        wsLog('Injection '+(msg.inject?'activée':'désactivée'),'recv');
+        wsInjectEnabled = msg.inject;
+      } else if(msg.type==='pong'){
+        wsLog('pong','recv');
+      }
+    } catch(e){ wsLog('Message non-JSON : '+evt.data,'info'); }
+  };
+
+  ws.onerror = (e) => {
+    wsSetStatus('error','Erreur WebSocket — serveur lancé ?');
+    wsLog('✗ Erreur de connexion. Lance : python air_keyboard_server.py','err');
+  };
+
+  ws.onclose = (e) => {
+    wsSetStatus('','Déconnecté ('+e.code+')');
+    wsLog('Connexion fermée (code '+e.code+')','info');
+    document.getElementById('ws-btn-connect').disabled = false;
+    document.getElementById('ws-btn-disconnect').disabled = true;
+    ws = null;
+    // Reconnexion automatique après 3s si fermeture inattendue
+    if(e.code !== 1000){
+      wsLog('Reconnexion dans 3s…','info');
+      wsReconnectTimer = setTimeout(wsConnect, 3000);
+    }
+  };
+}
+
+function wsDisconnect(){
+  if(wsReconnectTimer){ clearTimeout(wsReconnectTimer); wsReconnectTimer=null; }
+  if(ws){ ws.close(1000,'Fermeture volontaire'); ws=null; }
+  wsSetStatus('','Déconnecté');
+  document.getElementById('ws-btn-connect').disabled = false;
+  document.getElementById('ws-btn-disconnect').disabled = true;
+}
+
+function wsToggleInject(enabled){
+  wsInjectEnabled = enabled;
+  if(ws && ws.readyState===WebSocket.OPEN){
+    ws.send(JSON.stringify({type:'control',cmd:'toggle_inject'}));
+  }
+}
+
+function wsSendKey(key, fingerName, hand, velocity, handConf){
+  if(!ws || ws.readyState!==WebSocket.OPEN) return;
+  const payload = JSON.stringify({
+    type:'keypress', key, fingerName, hand,
+    velocity:+velocity.toFixed(4),
+    handConfidence:+handConf.toFixed(3)
+  });
+  try {
+    ws.send(payload);
+    wsSentCount++;
+    const sc=document.getElementById('ws-sent-count');
+    if(sc) sc.textContent='('+wsSentCount+' envoyée'+(wsSentCount>1?'s':'')+')';
+    wsLog('→ '+key+' ('+fingerName+', '+(hand==='left'?'G':'D')+')','sent');
+  } catch(e){ wsLog('✗ Envoi échoué : '+e.message,'err'); }
+}
+
+function toggleWsLog(){
+  document.getElementById('ws-log-wrap').classList.toggle('show');
+}
+
+
+function setMode(mode){
+  const presets = {
+    expert:   { sens: 2,  label:'⚡ Expert — seuils bas, frappes rapides' },
+    normal:   { sens: 4,  label:'🎯 Normal — équilibré' },
+    debutant: { sens: 7,  label:'🐢 Débutant — seuils hauts, frappes lentes' },
+  };
+  const p = presets[mode];
+  if(!p) return;
+  sensitivity = p.sens;
+  const sl = document.getElementById('sens-slider');
+  if(sl){ sl.value = p.sens; document.getElementById('sens-val').textContent = p.sens; }
+  showGestureToast(p.label, '#534AB7');
+}
+
+let debugStatesVisible = false;
+function toggleDebugStates(){
+  debugStatesVisible = !debugStatesVisible;
+  document.getElementById('debug-states').style.display = debugStatesVisible ? 'block' : 'none';
+  document.getElementById('btn-debug-states').textContent = debugStatesVisible ? '🔬 Debug ✓' : '🔬 Debug';
+  if(debugStatesVisible) updateDebugStates();
+}
+
+function updateDebugStates(){
+  if(!debugStatesVisible) return;
+  const grid = document.getElementById('debug-state-grid');
+  if(!grid) return;
+  const stateIcon = { rest:'💤', descending:'⬇️', rising:'⬆️' };
+  const stateCol  = { rest:'#888', descending:'#FFD700', rising:'#5DCAA5' };
+  grid.innerHTML = FS.map((s,i)=>{
+    const icon  = stateIcon[s.tapState] || '?';
+    const col   = stateCol[s.tapState]  || '#888';
+    const vel   = ((s.lastVelocity||0)*1000).toFixed(1);
+    const score = s.lastScore !== undefined ? `${s.lastScore}/7` : '—';
+    const scoreCol = (s.lastScore||0) >= 4 ? '#1D9E75' : '#D85A30';
+    const bl    = s.baseline !== null ? s.baseline.toFixed(3) : '—';
+    // §3.2 — Affichage S1–S7
+    let sigHtml = '—';
+    if(s.lastSignals){
+      const sg = s.lastSignals;
+      sigHtml = [1,2,3,4,5,6,7].map(n=>{
+        const v = sg['s'+n];
+        const c = v ? '#1D9E75' : '#D85A30';
+        return `<span title="S${n}" style="display:inline-block;width:7px;height:7px;border-radius:2px;background:${c};margin:0 1px"></span>`;
+      }).join('');
+    }
+    return `<div style="background:var(--color-background-primary);border:0.5px solid ${col}55;border-radius:4px;padding:3px 4px;border-left:2px solid ${col}">
+      <div style="color:${col};font-weight:700;font-size:9px">${FN[i]}</div>
+      <div style="font-size:9px">${icon} ${s.tapState.slice(0,4)}</div>
+      <div style="font-size:9px">v:${vel}</div>
+      <div style="color:${scoreCol};font-size:9px;font-weight:700">⚡${score}</div>
+      <div style="margin-top:2px">${sigHtml}</div>
+      <div style="color:#888;font-size:8px">bl:${bl}</div>
+    </div>`;
+  }).join('');
+}
+
+// Refresh debug panel every 100ms when visible
+setInterval(()=>{ if(debugStatesVisible) updateDebugStates(); }, 100);
+
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  RESTAURATION DONNÉES APPRENTISSAGE (localStorage)          ║
+// ╚══════════════════════════════════════════════════════════════╝
+(function restoreLearnData(){
+  try{
+    const savedLog = localStorage.getItem('ak_learnLog');
+    const savedStats = localStorage.getItem('ak_keyStats');
+    const savedBest = localStorage.getItem('ak_bestStreak');
+    if(savedLog){
+      const parsed = JSON.parse(savedLog);
+      if(Array.isArray(parsed)){
+        learnLog = parsed;
+        // Re-render log rows
+        const tbody = document.getElementById('tap-log-body');
+        if(tbody){
+          tbody.innerHTML = '';
+          learnLog.slice().reverse().slice(0,200).forEach(entry=>addLogRow(entry));
+        }
+      }
+    }
+    if(savedStats){
+      const parsed = JSON.parse(savedStats);
+      Object.assign(keyStats, parsed);
+    }
+    if(savedBest) bestStreak = parseInt(savedBest)||0;
+    updateLearnStats();
+    updateKeyHeatmap();
+  }catch(e){ console.warn('restoreLearnData error:',e); }
+})();
+
+buildKbd();
+
+</script>
+</body>
+</html>
